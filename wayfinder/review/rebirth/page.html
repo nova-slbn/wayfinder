@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>wayfinder rebirth study</title>
+<link rel="stylesheet" href="../fonts.css"><link rel="stylesheet" href="base.css">
+<style id="dcss"></style><div id="screen"></div>
+<script src="proofs.js"></script><script src="fixture.js"></script>
+<script>
+const q=new URLSearchParams(location.search),d=q.get('d')||'a',v=q.get('v')||'trial';
+const s=document.createElement('script');s.src=d+'.js';s.onload=()=>{
+  const D=window.DIRECTION,narrow=innerWidth<700;
+  document.getElementById('dcss').textContent=D.css;
+  document.getElementById('screen').innerHTML=D.views[v]?D.views[v]({narrow,W}):'<p style="padding:40px">no view '+v+'</p>';
+  document.body.dataset.view=v;document.body.dataset.narrow=narrow;document.title='ready';
+};document.head.appendChild(s);
+</script>

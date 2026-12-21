@@ -1,0 +1,258 @@
+{
+  "re-wind": {
+    "name": "re:wind",
+    "project": "~/projects/re-wind",
+    "gate": true,
+    "run": "extract",
+    "source": [
+      "tools/re-wind"
+    ],
+    "build": {
+      "base": true,
+      "layout": {
+        "usr/share/re-wind": "tools/re-wind",
+        "re-wind.desktop": "tools/re-wind/packaging/re-wind.desktop",
+        "re-wind.svg": "tools/re-wind/packaging/re-wind.svg"
+      },
+      "drop": [
+        "usr/share/trace",
+        "trace.desktop",
+        "trace.svg"
+      ],
+      "links": {
+        ".DirIcon": "re-wind.svg"
+      },
+      "apprun": "tools/re-wind/packaging/AppRun",
+      "hooks": [
+        [
+          "sh",
+          "usr/share/re-wind/native/build.sh"
+        ]
+      ],
+      "test": [
+        "--self-test"
+      ]
+    }
+  },
+  "sigil": {
+    "project": "~/projects/sigil",
+    "gate": true,
+    "run": "unpack",
+    "env": {
+      "SIGIL_IDLE_EXIT_SECONDS": "60"
+    },
+    "source": [
+      "tools/sigil",
+      "vendor/re-wind"
+    ],
+    "build": {
+      "base": true,
+      "submodules": {
+        "vendor/re-wind": "~/projects/re-wind"
+      },
+      "layout": {
+        "usr/share/sigil": "tools/sigil",
+        "usr/share/re-wind": "vendor/re-wind/tools/re-wind",
+        "sigil.desktop": "tools/sigil/packaging/sigil.desktop",
+        "sigil.svg": "tools/sigil/packaging/sigil.svg"
+      },
+      "drop": [
+        "usr/share/trace"
+      ],
+      "keep": {
+        "usr/share/sigil": [
+          "models"
+        ]
+      },
+      "links": {
+        "usr/share/sigil/qml/deck": "../../re-wind/qml/deck",
+        ".DirIcon": "sigil.svg"
+      },
+      "apprun": "tools/sigil/packaging/AppRun",
+      "pinned": [
+        "tools/sigil/requirements.txt"
+      ],
+      "hooks": [
+        [
+          "sh",
+          "usr/share/re-wind/native/build.sh"
+        ]
+      ],
+      "test": [
+        "--self-test"
+      ],
+      "compression": "xz"
+    }
+  },
+  "iterate": {
+    "project": "~/projects/iterate",
+    "gate": true,
+    "run": "unpack",
+    "source": [
+      "deployment"
+    ],
+    "note": "restart lanes-iteration.service to run it",
+    "build": {
+      "layout": {
+        "bin/iterate": "deployment/iteration/command_launcher.py",
+        "sources/iterate/deployment": "deployment"
+      },
+      "entry": "bin/iterate",
+      "icon": "deployment/iteration/deck-assets/iterate.svg",
+      "test": [
+        "deck",
+        "selftest"
+      ],
+      "runtime": "python-qt",
+      "unset": [
+        "QT_PLUGIN_PATH"
+      ]
+    }
+  },
+  "form": {
+    "project": "~/projects/form",
+    "gate": true,
+    "run": "extract",
+    "source": [
+      "form_app",
+      "qml",
+      "tools",
+      "tests"
+    ],
+    "build": {
+      "base": true,
+      "layout": {
+        "form.desktop": "tools/form.desktop",
+        "form.svg": "form_app/form.svg",
+        "usr/share/form/form_app": "form_app",
+        "usr/share/form/qml": "qml",
+        "usr/share/form/tools": "tools",
+        "usr/share/form/tests": "tests",
+        "usr/share/form/docs": "docs",
+        "usr/share/form/README.md": "README.md"
+      },
+      "links": {
+        ".DirIcon": "form.svg"
+      },
+      "apprun": "tools/AppRun",
+      "pinned": [
+        "requirements.txt"
+      ],
+      "test": [
+        "--self-test"
+      ]
+    }
+  },
+  "re-verse": {
+    "name": "re:verse",
+    "project": "~/projects/speedreader",
+    "gate": true,
+    "run": "unpack",
+    "source": [
+      "app",
+      "desktop",
+      "package.json"
+    ],
+    "build": {
+      "runtime": "python-qt",
+      "title": "re:verse",
+      "layout": {
+        "app": "app",
+        "desktop": "desktop",
+        "package.json": "package.json"
+      },
+      "entry": "desktop/main.py",
+      "icon": "desktop/re-verse.svg",
+      "unset": [
+        "QT_PLUGIN_PATH"
+      ],
+      "test": [
+        "--self-test"
+      ]
+    }
+  },
+  "gummi": {
+    "project": "~/projects/gummi",
+    "gate": true,
+    "run": "unpack",
+    "source": [
+      "."
+    ],
+    "env": {
+      "NYC_MAP_ROUTER_DATA": "~/projects/gummi/router-data"
+    },
+    "note": "a gummi server that is already running keeps the old build until it stops",
+    "build": {
+      "runtime": "python-qt",
+      "layout": {
+        "app": "."
+      },
+      "entry": "app/desktop/window.py",
+      "icon": "web/gummi.svg",
+      "unset": [
+        "QT_PLUGIN_PATH"
+      ],
+      "test": [
+        "--self-test"
+      ]
+    }
+  },
+  "invoke": {
+    "project": "~/projects/invoke",
+    "gate": true,
+    "run": "unpack",
+    "source": [
+      "desktop/invoke_voice.py",
+      "desktop/headphones.py",
+      "desktop/packaging"
+    ],
+    "build": {
+      "title": "invoke voice",
+      "layout": {
+        "usr/share/invoke-voice/invoke_voice.py": "desktop/invoke_voice.py",
+        "usr/share/invoke-voice/headphones.py": "desktop/headphones.py"
+      },
+      "entry": "usr/share/invoke-voice/invoke_voice.py",
+      "icon": "desktop/packaging/invoke-voice.svg",
+      "test": [
+        "--help"
+      ],
+      "runtime": "python"
+    }
+  },
+  "re-prise": {
+    "name": "re:prise",
+    "project": "~/projects/re-prise",
+    "gate": true,
+    "run": "unpack",
+    "source": [
+      "desktop",
+      "mobile/web",
+      "packaging"
+    ],
+    "note": "a re:prise window that is already open keeps the old build until it closes; the analysis engines travel inside the build",
+    "build": {
+      "base": true,
+      "layout": {
+        "desktop": "desktop",
+        "mobile/web": "mobile/web",
+        "re-prise.svg": "desktop/re-prise.svg"
+      },
+      "links": {
+        ".DirIcon": "re-prise.svg"
+      },
+      "apprun": "packaging/AppRun",
+      "pinned": [
+        "tools/encounters/analysis-locks/transkun.txt",
+        "tools/encounters/analysis-locks/homr.txt",
+        "tools/encounters/analysis-resources.json",
+        "tools/encounters/bundle-engines.sh",
+        "packaging/full-build.sh"
+      ],
+      "test": [
+        "--self-test",
+        "--require-engines"
+      ]
+    }
+  }
+}

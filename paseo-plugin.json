@@ -1,0 +1,4 @@
+{
+ "id":"wayfinder","name":"wayfinder","description":"Offline sketches, personal library and workshop",
+ "icon":"assets/icon.png","requirements":{"paseo":">=0.20.2"}
+}

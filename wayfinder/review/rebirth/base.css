@@ -1,0 +1,12 @@
+/* shared by every direction: reset, type roles, glyph sizing. Fonts come from ../fonts.css */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:radio,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+.name{font-family:andada,serif}          /* headings and named works */
+.act{font-family:radio,sans-serif}       /* actions and explanations */
+.fact{font-family:mono,monospace;font-variant-numeric:tabular-nums} /* exact counts, revisions, status */
+svg.g{width:1em;height:1em;fill:currentColor;vertical-align:-.12em;flex:none}
+.proof{position:relative;overflow:hidden}
+.proof svg{display:block;width:100%;height:100%}
+#screen{width:100vw;height:100vh;position:relative;overflow:hidden}

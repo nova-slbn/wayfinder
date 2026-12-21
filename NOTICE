@@ -1,0 +1,8 @@
+wayfinder
+Includes modified portions of paseo-plugin-genui by anh-chu.
+https://github.com/anh-chu/paseo-plugin-genui
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Changes include the canvas, private library, offline runtime, workshop integration and agent tools.
+Workshop source imported from assembly 81745ba4f024e1d372b77e30d34348604cec506c.
+Third-party library and font notices accompany the built runtime.

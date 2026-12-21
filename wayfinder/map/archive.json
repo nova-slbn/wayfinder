@@ -1,0 +1,501 @@
+{
+  "positions": {
+    "start": [
+      0,
+      0
+    ],
+    "chat": [
+      1,
+      0.7
+    ],
+    "setup": [
+      0,
+      1.45
+    ],
+    "sketch": [
+      1,
+      2.15
+    ],
+    "submit": [
+      0,
+      3
+    ],
+    "identity": [
+      0,
+      4
+    ],
+    "worker": [
+      0,
+      5
+    ],
+    "checks": [
+      0,
+      6
+    ],
+    "recovery": [
+      1,
+      6.2
+    ],
+    "review": [
+      0,
+      7
+    ],
+    "trial": [
+      0,
+      8
+    ],
+    "marks": [
+      1,
+      9.1
+    ],
+    "feedback": [
+      1,
+      10.2
+    ],
+    "decision": [
+      0,
+      10.85
+    ],
+    "parent": [
+      1,
+      12.0
+    ],
+    "file": [
+      0,
+      12.9
+    ]
+  },
+  "routes": [
+    [
+      "start",
+      "setup",
+      "main",
+      "Git checkout"
+    ],
+    [
+      "start",
+      "chat",
+      "branch",
+      "question without a project"
+    ],
+    [
+      "chat",
+      "sketch",
+      "main",
+      "interactive reply"
+    ],
+    [
+      "setup",
+      "submit",
+      "handoff",
+      "Paseo agent or CLI"
+    ],
+    [
+      "submit",
+      "identity",
+      "main",
+      "committed trial"
+    ],
+    [
+      "identity",
+      "worker",
+      "handoff",
+      "delivery run"
+    ],
+    [
+      "worker",
+      "checks",
+      "main",
+      "pinned checkout"
+    ],
+    [
+      "worker",
+      "recovery",
+      "branch",
+      "worker interrupted"
+    ],
+    [
+      "recovery",
+      "worker",
+      "retry",
+      "recover pending work"
+    ],
+    [
+      "checks",
+      "review",
+      "handoff",
+      "evidence to reviewer"
+    ],
+    [
+      "review",
+      "trial",
+      "handoff",
+      "build for the owner"
+    ],
+    [
+      "trial",
+      "marks",
+      "branch",
+      "keep a mark"
+    ],
+    [
+      "marks",
+      "feedback",
+      "handoff",
+      "selected marks to author"
+    ],
+    [
+      "feedback",
+      "identity",
+      "retry",
+      "author submits another round"
+    ],
+    [
+      "trial",
+      "decision",
+      "main",
+      "owner decision"
+    ],
+    [
+      "decision",
+      "parent",
+      "branch",
+      "pinned parent still pending"
+    ],
+    [
+      "parent",
+      "decision",
+      "retry",
+      "parent lands"
+    ],
+    [
+      "decision",
+      "file",
+      "handoff",
+      "accepted revision to launcher"
+    ]
+  ],
+  "captions": [
+    [
+      "chat",
+      0.45,
+      "no project required"
+    ],
+    [
+      "submit",
+      0.52,
+      "same queue from both entry points"
+    ],
+    [
+      "review",
+      0.4,
+      "independent review"
+    ]
+  ],
+  "stations": {
+    "start": {
+      "role": "human",
+      "label": "Open wayfinder",
+      "method": "Start with a question or prepare a change on a Git branch. The package loads conversation and delivery on the same host. The Linux CLI independently opens the delivery records.",
+      "sources": [
+        {
+          "repository": "wayfinder",
+          "revision": "3c20676ba51f4827a70e0aace84f0febb002471b",
+          "path": "wayfinder/build.mjs",
+          "symbol": "composition",
+          "span": "54-74",
+          "text": "      import delivery from ${JSON.stringify(core + \"/index.client.tsx\")};\n      import { registerRoom } from \"./wayfinder/paseo/client.tsx\";\n      export default function contribute(context) {\n        const closeConversation = conversation(context);\n        const closeDelivery = delivery(context);\n        const closeRoom = registerRoom(context, true);\n        return () => { closeRoom(); closeDelivery(); closeConversation(); };\n      }` : `\n      import { contributeServer } from ${JSON.stringify(core + \"/server/paseo.ts\")};\n      import { identifyPackage, packagePath } from \"./server/data-source.ts\";\n      import { registerLookup } from \"./wayfinder/paseo/lookup.ts\";\n      export default function contribute(context) {\n        identifyPackage(${JSON.stringify(packageIdentity)});\n        const closeDelivery = contributeServer(context, {\n          packagedRepo: packagePath(\"delivery\"),\n          exposeStore: store => registerLookup(context, store),\n        });\n        const closeConversation = conversation(context);\n        return async () => { closeConversation(); await closeDelivery(); };\n      }`;\n    await build({"
+        }
+      ]
+    },
+    "chat": {
+      "role": "human",
+      "label": "Ask a question",
+      "method": "A plain reply stays readable in the conversation. The registered transformer can also split out a sketch or an interactive answer. Opening or trying one needs no repository.",
+      "sources": [
+        {
+          "repository": "wayfinder",
+          "revision": "3c20676ba51f4827a70e0aace84f0febb002471b",
+          "path": "index.client.tsx",
+          "symbol": "contribute",
+          "span": "37-52",
+          "text": "  client.addTimelineTransformer({\n    id: \"genui-assistant\",\n    query: { itemType: \"assistant_message\" },\n    transform({ item, phase }) {\n      return splitTimelineMessage(item.text, phase, item.messageId);\n    },\n  });\n\n  client.addTimelineRenderer({\n    kind: GENUI_BLOCK_KIND,\n    version: 1,\n    schema: genuiBlockDataSchema,\n    Component: (props) => <TimelineBlockItem {...props} playAudio={playAudio} />,\n  });\n\n  client.addTimelineRenderer({"
+        },
+        {
+          "repository": "wayfinder",
+          "revision": "3c20676ba51f4827a70e0aace84f0febb002471b",
+          "path": "shared/segment.ts",
+          "symbol": "splitTimelineMessage",
+          "span": "48-66",
+          "text": "export function splitTimelineMessage(\n  text: string,\n  phase: \"streaming\" | \"complete\",\n  messageId?: string,\n): { items: PluginTimelineItem[] } | undefined {\n  const segments = segmentMessage(text, phase);\n  if (!segments.some((segment) => segment.kind === \"fence\")) return undefined;\n\n  const items: PluginTimelineItem[] = [];\n  segments.forEach((segment) => {\n    if (segment.kind === \"fence\") {\n      items.push({\n        type: \"plugin\",\n        kind: GENUI_BLOCK_KIND,\n        version: 1,\n        data: {\n          language: segment.language,\n          code: segment.code,\n          complete: segment.complete,"
+        }
+      ]
+    },
+    "sketch": {
+      "role": "work",
+      "label": "Try a sketch",
+      "method": "Open a sample from the room or return to an earlier sketch from the agent panel. Compare versions, pin the state you intend to share and reopen a standalone copy.",
+      "sources": [
+        {
+          "repository": "wayfinder",
+          "revision": "3c20676ba51f4827a70e0aace84f0febb002471b",
+          "path": "wayfinder/paseo/client.tsx",
+          "symbol": "registerRoom",
+          "span": "245-272",
+          "text": "export function registerRoom(client: PluginClientContext, delivery = false) {\n  client.addScreen({ id: \"room\", title: \"wayfinder\", Component: props => <Room {...props} delivery={delivery} /> });\n  client.addSidebarHeaderItem({\n    id: \"room\",\n    title: \"wayfinder\",\n    Component: ({ currentScreen, openScreen }) => (\n      <SidebarRow\n        icon=\"Compass\"\n        label=\"wayfinder\"\n        active={currentScreen?.screenId === \"room\"}\n        onPress={() => openScreen({ screenId: \"room\" })}\n      />\n    ),\n  });\n  client.addAgentPanel?.({\n    id: \"sketches\",\n    title: \"wayfinder\",\n    icon: \"Compass\",\n    locations: [\"workspace\", \"explorer\"],\n    Component: (props) => (\n      <Room\n        key={JSON.stringify([props.host.id, props.params.agentId])}\n        {...props}\n        delivery={delivery}\n      />\n    ),\n  });\n  return () => {};"
+        },
+        {
+          "repository": "wayfinder",
+          "revision": "3c20676ba51f4827a70e0aace84f0febb002471b",
+          "path": "client/sketch.tsx",
+          "symbol": "AppBlockView",
+          "span": "54-78",
+          "text": "export function AppBlockView({\n  complete,\n  stopped,\n  ...props\n}: Sketch & { complete: boolean; stopped?: boolean }) {\n  const { html, theme } = props;\n  const [open, expand] = useState(false);\n  const memory = useRef<{ other?: string; side: \"A\" | \"B\"; draft: string | null }>({\n    side: \"A\",\n    draft: null,\n  });\n  const [source, toggle] = useState(false);\n  if (!complete && !stopped) return <Waiting theme={theme} label=\"receiving sketch\" />;\n  return (\n    <View style={{ gap: 4 }}>\n      <Actions>\n        {complete && available() && <Ink theme={theme} primary label=\"expand\" onPress={() => expand(true)} />}\n        <Ink theme={theme} label=\"source\" expanded={source} onPress={() => toggle(!source)} />\n        {source && <Copy theme={theme} source={html} />}\n      </Actions>\n      {!complete ? (\n        <Text accessibilityRole=\"alert\" style={{ color: theme.colors.foreground }}>\n          {\n            \"Things half done\\nI did not run the sketch. Its closing fence is missing.\\nOpen source to recover the fragment.\\ngenui-preview-incomplete\"\n          }"
+        }
+      ]
+    },
+    "setup": {
+      "role": "human",
+      "label": "Set up a world",
+      "method": "Add a GitHub or Entire repository and choose how the build should be tried. Existing assembly projects keep their recipes and configured checkout paths.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/onboard.ts",
+          "symbol": "run",
+          "span": "250-268",
+          "text": "  async run(link: string, checks: string[] = [], copyToEntire?: string, inside = false, preview?: string, destinations?: Destination[]): Promise<Onboarding> {\n    const target = this.target(link, copyToEntire);\n    if (typeof target === \"string\")\n      return { id: \"\", link, running: false, confirmed: false, steps: [{ label: \"Repository\", state: \"failed\", note: target }], updatedAt: new Date().toISOString() };\n    const entry: Onboarding = { id: target.id, link: link.trim(), copyToEntire, checks, inside, preview, destinations, running: true, confirmed: this.read(target.id)?.confirmed ?? false, steps: [], updatedAt: \"\" };\n    this.active.add(target.id);\n    this.save(entry);\n    try {\n      if (preview && !previewPath(preview)) throw new Error(previewPathNotice);\n      for await (const step of this.steps(target, checks.map((check) => check.trim()).filter(Boolean), inside, preview, destinations)) {\n        entry.steps.push(step);\n        this.save(entry);\n        if (step.state === \"failed\") break;\n      }\n    } catch (error) {\n      const reason = String((error as Error).message ?? error);\n      if (!splitNotice(reason).code) console.error(\"assembly onboarding\", target.id, reason);\n      entry.steps.push({ label: \"Stopped\", state: \"failed\", note: splitNotice(reason).code ? reason :\n        notice(\"setup-stopped\", `Setup stopped for ${target.id}. Completed steps are listed above.`,"
+        },
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/config.ts",
+          "symbol": "defaults",
+          "span": "80-101",
+          "text": "export function defaults(home = homedir(), packagedRepo?: string): Config {\n  const data = join(home, \".local/share/assembly\");\n  const source = import.meta.dirname ? resolve(import.meta.dirname, \"../..\") : \"\";\n  const records = join(data, \"onboarding\");\n  const legacyClones = join(home, \"entire\");\n  const legacy = existsSync(records) && existsSync(legacyClones) && readdirSync(records).some(name =>\n    name.endsWith(\".json\") && existsSync(join(legacyClones, name.slice(0, -5), \"assembly.json\")));\n\n  return {\n    repo: packagedRepo ?? (source && existsSync(join(source, \"paseo-plugin.json\")) ? source : join(home, \"entire/assembly\")),\n    deck: join(home, \"Documents/assembly deck\"),\n    buildInputs: {},\n    data,\n    // Hosts set up before reviewers were chosen from Paseo's providers keep the pair they ran with.\n    reviewers: legacy ? { claude: \"codex/gpt-6.2-sol\", default: \"claude/claude-opus-5-5\" } : {},\n    reviewerModes: {},\n    reviewRounds: 2,\n    reviewTimeoutMinutes: 30,\n    checksTimeoutMinutes: 30,\n    checkResources: { slots: 2, memoryMax: \"6G\", memorySwapMax: \"512M\", nice: 10 },\n    heavyWork: {\n      builds: { slots: 1, memoryMax: \"12G\", memorySwapMax: \"1G\", nice: 10 },"
+        }
+      ]
+    },
+    "submit": {
+      "role": "human",
+      "label": "Submit a commit",
+      "method": "An agent specifies the intended trial and evidence. The workshop finds the worktree, checks that the branch is ahead and plans what the owner can actually try.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "submit",
+          "span": "140-162",
+          "text": "\n  async submit(input: SubmitInput): Promise<Outcome> {\n    const top = await worktreeTop(input.cwd);\n    if (!top) return { ok: false, message: `${input.cwd} is not in a git repository.` };\n    let project: ProjectConfig | null;\n    let state: GitState;\n    try {\n      project = readProject(top);\n      if (!project) return { ok: false, message: `This repository has no assembly.json, so it is not on the line.` };\n      state = await gitState(top, project.base);\n    } catch (error) {\n      return { ok: false, message: String((error as Error).message) };\n    }\n    if (state.branch === project.base || state.branch === \"HEAD\") {\n      return { ok: false, message: `Work on a branch, not on ${project.base}. Create one and commit there.` };\n    }\n    if (state.dirty) return { ok: false, message: \"There are uncommitted changes. Commit them, then submit again.\" };\n    if (state.ahead === 0) return { ok: false, message: `The branch has no commits beyond ${state.baseRef}.` };\n    // A project put on the line before it had anything to test says how at its first deliverable.\n    if (!project.checks.length && !project.untested) return { ok: false, message: this.askForChecks(top, project) };\n    // The trial must be able to show the change before anything is recorded or pushed.\n    const planned = await planTrial(top, state.baseRef, state.commit, project, input.trial);\n    if (!planned.ok) return { ok: false, message: planned.message };"
+        }
+      ]
+    },
+    "identity": {
+      "role": "work",
+      "label": "Record this round",
+      "method": "Two submissions can share a Git revision. The round and last feedback time distinguish the target seen by a reviewer. The run number identifies the work scheduled by this submission.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/store.ts",
+          "symbol": "candidateIdentity",
+          "span": "135-141",
+          "text": "\nexport function candidateIdentity(candidate: Candidate) {\n  return {\n    id: candidate.id, project: candidate.project, revision: candidate.commit,\n    round: candidate.round, run: candidate.run, lastFeedback: candidate.feedback?.at(-1)?.at ?? \"\",\n  };\n}"
+        },
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "submit",
+          "span": "214-237",
+          "text": "      candidate.head = state.commit;\n      candidate.worktree = top;\n      candidate.checkout = state.checkout;\n      candidate.agentId = input.agentId;\n      candidate.agentProvider = input.agentProvider;\n      candidate.round += 1;\n      candidate.buildName = buildName(this.config.data, candidate.id, candidate.commit, candidate.round);\n      candidate.run += 1;\n      // The earlier round's trial installation goes before its build is replaced.\n      await this.removeTrial(candidate);\n      // Proofs of an earlier round are taken back; this round's are copied under the line's own data.\n      for (const url of (candidate.trial?.items ?? []).flatMap((item) => [item.proofUrl, item.beforeUrl])) if (url) this.downloads?.remove(url);\n      const report = candidate.checks?.reportUrl;\n      delete candidate.checks;\n      if (report) this.downloads?.remove(report);\n      candidate.trial = stageProofs(this.config.data, candidate.id, candidate.round, planned.trial);\n      this.store.move(candidate, \"submitted\", \"submitted\");\n      this.start(candidate.id, candidate.run, \"checks\");\n      return {\n        ok: true,\n        target: candidateIdentity(candidate),\n        message:\n          `Candidate ${candidate.id} recorded at ${state.commit.slice(0, 7)} (trial form: ${candidate.trial.form}${candidate.trial.declared ? \"\" : \", from what the build can show\"}; ` +\n          `${candidate.trial.items.length} thing(s) to try). Checks, an independent review and a trial build ` +"
+        }
+      ]
+    },
+    "worker": {
+      "role": "work",
+      "label": "Take the queued run",
+      "method": "The Paseo worker and CLI fallback share a profile lease. A run looks up its current candidate before it takes the check and build pipeline.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/queue.ts",
+          "symbol": "enqueue",
+          "span": "7-18",
+          "text": "export function enqueue(data: string, id: string, run: number, from: Job[\"from\"]): void {\n  const queue = join(data, \"queue\");\n  mkdirSync(queue, { recursive: true });\n  const staged = join(queue, `.${randomUUID()}.tmp`);\n  try {\n    writeFileSync(staged, JSON.stringify({ id, run, from } satisfies Job), { mode: 0o600 });\n    renameSync(staged, join(queue, `${id}.json`));\n  } finally {\n    rmSync(staged, { force: true });\n  }\n}\n"
+        },
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "claimPipeline",
+          "span": "269-279",
+          "text": "\n  private async claimPipeline(id: string, runNumber: number, from: \"checks\" | \"build\"): Promise<void> {\n    const lease = await claimLock(this.pipelineLock(id, runNumber));\n    if (!lease) return;\n    try {\n      const candidate = this.store.get(id);\n      if (candidate?.run === runNumber && candidate.stage === \"submitted\")\n        await this.pipeline(id, runNumber, from);\n    } finally {\n      await lease.close();\n    }"
+        }
+      ]
+    },
+    "checks": {
+      "role": "work",
+      "label": "Check the pinned tree",
+      "method": "The check commands belong to the submitted commit. A temporary checkout keeps later working changes away from that test run.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "pipeline",
+          "span": "291-326",
+          "text": "    const tree = join(parent, \"checkout\");\n    try {\n      await gitOut(candidate.checkout, \"worktree\", \"add\", \"--detach\", \"--quiet\", tree, candidate.commit);\n      return await work(tree);\n    } finally {\n      await git(candidate.checkout, \"worktree\", \"remove\", \"--force\", tree);\n      rmSync(parent, { recursive: true, force: true });\n    }\n  }\n\n  // --- the pipeline ---------------------------------------------------------------------------\n\n  private async pipeline(id: string, runNumber: number, from: \"checks\" | \"build\"): Promise<void> {\n    /** The candidate as stored, or null when a newer submit has taken over. */\n    const mine = (): Candidate | null => {\n      const candidate = this.store.get(id);\n      return candidate && candidate.run === runNumber ? candidate : null;\n    };\n    let candidate = mine();\n    if (!candidate) return;\n    const limits = from === \"checks\" ? this.readLimits() : null;\n    const project = parseProject(await gitOut(candidate.checkout, \"show\", `${candidate.commit}:${CONFIG_FILE}`));\n    if (!(candidate = mine())) return;\n    const baseRef = candidate.remote === \"local\" ? candidate.base : `origin/${candidate.base}`;\n\n    if (limits) {\n      // The recipe and the files it tests both belong to this revision.\n      candidate.checkProgress = undefined;\n      candidate.checkWatchdogMinutes = limits.checking;\n      this.store.move(candidate, \"checking\", project.checks.length ? \"checking\" : \"no-checks\");\n      const revision = candidate;\n      const earlierReport = revision.checks?.reportUrl;\n      delete candidate.checks;\n      this.store.save(candidate);\n      if (earlierReport) this.downloads?.remove(earlierReport);\n      const checked = project.checks.length ? await this.inSnapshot(revision, async (cwd) => {"
+        }
+      ]
+    },
+    "recovery": {
+      "role": "decision",
+      "label": "Recover interrupted work",
+      "method": "Use the same delivery records to recover a stopped pipeline. When an owner already began acceptance, reconciliation checks whether the tested revision reached the base before filing the build or returning the card to trial.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "reconcile",
+          "span": "1522-1543",
+          "text": "  async reconcile(startup = false): Promise<void> {\n    const limits = this.config.stageLimitsMinutes as Record<string, number>;\n    // Interrupted accepts are finished after every other candidate is settled: their build can wait for the\n    // build slot, and the candidates after them in the list must not wait for that.\n    const finishLater: { id: string; merged: string }[] = [];\n    for (const listed of this.store.list()) {\n      if (TERMINAL.has(listed.stage)) continue;\n      if (this.running.has(listed.id) || this.busy.has(listed.id)) continue;\n      const release = this.store.lock(listed.id);\n      if (!release) continue; // a decision is being made on it elsewhere\n      let pipelineLease;\n      try {\n        const candidate = this.store.get(listed.id);\n        if (!candidate || TERMINAL.has(candidate.stage)) continue;\n        pipelineLease = await claimLock(this.pipelineLock(candidate.id, candidate.run));\n        if (!pipelineLease) continue;\n        const where = existsSync(candidate.checkout) ? candidate.checkout : null;\n        if (!where) {\n          candidate.run += 1;\n          this.store.move(candidate, \"abandoned\", \"abandoned\", `its repository ${candidate.checkout} is gone`);\n          continue;\n        }"
+        },
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "reconcile",
+          "span": "1581-1608",
+          "text": "          continue;\n        }\n        if (candidate.head !== tip) {\n          candidate.head = tip;\n          this.store.save(candidate, false);\n        }\n\n        if (startup && candidate.stage === \"accepting\") {\n          // The merge either happened or it did not; finish it or put the card back.\n          if (gitOk(where, \"merge-base\", \"--is-ancestor\", candidate.commit, baseRef)) {\n            finishLater.push({ id: candidate.id, merged: await gitOut(where, \"rev-parse\", baseRef) });\n          } else {\n            this.store.move(candidate, \"ready\", \"accept-interrupted\");\n          }\n          continue;\n        }\n        if (startup && [\"submitted\", \"checking\", \"reviewing\", \"building\"].includes(candidate.stage)) {\n          const checked = candidate.stage === \"building\" && candidate.checks?.ok && candidate.checks.commit === candidate.commit;\n          candidate.run += 1;\n          this.store.move(candidate, \"submitted\", \"resumed\");\n          this.start(candidate.id, candidate.run, checked ? \"build\" : \"checks\");\n          continue;\n        }\n        const limit = candidate.stage === \"checking\" ? (candidate.checkWatchdogMinutes ?? this.readLimits().checking) : limits[candidate.stage];\n        const age = (Date.now() - Date.parse(candidate.updatedAt)) / 60000;\n        if (limit && age > limit) {\n          candidate.run += 1;\n          this.store.move(candidate, \"failed\", \"stopped\", `the step \"${stageLabel(candidate)}\" did not finish within ${limit} minutes`);"
+        }
+      ]
+    },
+    "review": {
+      "role": "work",
+      "label": "Ask a separate reviewer",
+      "method": "The workshop chooses a reviewer and sends evidence at the submitted revision. Review results belong to the round that opened the trial.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "review",
+          "span": "619-642",
+          "text": "\n  private async review(candidate: Candidate, project: ProjectConfig, baseRef: string, cwd: string): Promise<Review> {\n    const named = project.review ? project.review.provider : undefined;\n    const family = candidate.agentProvider.split(\"/\")[0];\n    const configured = named || this.config.reviewers[family] || this.config.reviewers.default;\n    const chosen = chooseReviewer(candidate.agentProvider, named, this.config.reviewers, configured ? [] : (await this.agents.providers?.()) ?? []);\n    const round = candidate.round;\n    if (!chosen) {\n      return {\n        round, provider: \"none\", verdict: \"unavailable\", findings: [],\n        summary: \"No reviewer could be chosen: the project and the config name none, and Paseo reported no available provider. The candidate went on without a review.\",\n      };\n    }\n    const diff = await gitOut(cwd, \"diff\", `${baseRef}...${candidate.commit}`);\n    const stat = await gitOut(cwd, \"diff\", \"--stat\", `${baseRef}...${candidate.commit}`);\n    const prompt = [\n      `You are the independent reviewer of a change another agent made in this repository (project ${candidate.project}).`,\n      `You did not write it. Do not edit, create or delete any file, and do not commit: only read and report.`,\n      `Reading files and read-only commands (git, grep, ls) are fine. Do not run tests, builds or the program: nobody is`,\n      `there to approve them, any request for approval is refused automatically, and the line runs the checks and the build itself.`,\n      ``,\n      `What was asked for and what the author says they did:`,\n      candidate.summary,\n      ``,"
+        }
+      ]
+    },
+    "trial": {
+      "role": "human",
+      "label": "Try the submitted build",
+      "method": "Open a candidate's build in the workshop. The trial can stay available while its parent still has to land.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "client/line.tsx",
+          "symbol": "CandidateCard",
+          "span": "829-853",
+          "text": "      {open ? (\n        <View style={{ gap: 8 }}>\n          {card.compactUrl || host ? <View style={{ gap: 4 }}>\n            {both ? <Text style={body}>Open</Text> : null}\n            <View style={{ flexDirection: \"row\", flexWrap: \"wrap\", gap: 8 }}>\n              {card.compactUrl ? <Button theme={theme} label={both ? \"In assembly\" : \"Open in assembly\"}\n                disabled={preparing || props.busy} onPress={() => props.platform === \"web\" ? void start(true) : void openExternalUrl(card.compactUrl!)} /> : null}\n              {host ? <Button theme={theme} label={setupMessage.endsWith(\"native-marks-required\") ? \"Retry Open on host\" : both ? \"On host\" : \"Open on host\"}\n                disabled={preparing || props.busy} onPress={() => void start()} /> : null}\n            </View>\n          </View> : null}\n          {card.unavailableDestinations?.map(d => <Text key={d} style={body}>{destinationLabels[d]} · {d === \"android\" ? \"Device launch unavailable. An APK download is separate.\" : d === \"assembly\" ? \"No live preview available for this round.\" : \"No native launch available for this round.\"}</Text>)}\n          {card.canCapture || card.nativeFrames?.length ? <Button theme={theme} label={framesOpen ? \"Close trial marks\" : \"Trial marks\"} onPress={() => setFramesOpen(!framesOpen)} /> : null}\n          {framesOpen && !card.nativeFrames?.length ? <Text style={body}>Choose Mark screen in the running trial. Saved frames appear here.</Text> : null}\n          {framesOpen && card.nativeFrames?.map(f => {\n            const key = [f.revision, f.round, f.key].join(\"/\");\n            const archived = f.revision !== card.revision || f.round !== card.round || !canFeedback;\n            return <View key={key}><Button theme={theme} label={`${f.key.slice(9,11) + \":\" + f.key.slice(11,13) + \":\" + f.key.slice(13,15)} UTC · ${f.revision.slice(0,7)} · round ${f.round}${archived ? \" · archived\" : \"\"}`}\n              onPress={() => setSelectedFrame(selectedFrame === key ? \"\" : key)} />\n              {selectedFrame === key ? <InlineMarkup archived={archived} theme={theme} target={{id:card.id, revision:f.revision, round:f.round, capture:f.key, item:0, side:\"proof\"}} /> : null}</View>;\n          })}\n          {card.trial ? <TrialSection inspectLive={!card.compactUrl || (details && props.platform === \"web\")} trial={card.trial} target={{ id: card.id, revision: card.revision, round: card.round }} theme={theme} platform={props.platform} marks={marks} canMark={canFeedback && !sending && draftRevision === card.revision}\n            onMark={(mark) => setMarks(current => {\n              const next = { ...current };\n              if (mark) next[mark.item] = mark;"
+        },
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "dependency",
+          "span": "1259-1273",
+          "text": "  async dependency(candidate: Candidate): Promise<{ id: string; revision: string; state: \"pending\" | \"unverified\" | \"diverged\" } | undefined> {\n    if (!candidate.after) return;\n    const { id, commit } = candidate.after;\n    const result = (state: \"pending\" | \"unverified\" | \"diverged\") => ({ id, revision: commit, state });\n    const base = candidate.remote === \"local\" ? candidate.base : `origin/${candidate.base}`;\n    const check = (...args: string[]) => run(\"git\", [\"-C\", candidate.checkout, ...args], { timeoutMs: 3000, keep: 1000 });\n    const onBase = await check(\"merge-base\", \"--is-ancestor\", commit, base);\n    if (onBase.code === 0) return;\n    const parent = this.store.get(id);\n    if (onBase.code !== 1 || candidate.remote !== \"local\" || !parent) return result(\"unverified\");\n    if (parent.commit === commit && !TERMINAL.has(parent.stage)) return result(\"pending\");\n    const included = await check(\"merge-base\", \"--is-ancestor\", commit, parent.commit);\n    if (included.code === 1 || TERMINAL.has(parent.stage)) return result(\"diverged\");\n    return result(\"unverified\");\n  }"
+        }
+      ]
+    },
+    "marks": {
+      "role": "human",
+      "label": "Choose saved marks",
+      "method": "Saved frames and local draft material belong to their revision and round. Include the marks that should travel with the feedback and leave the others available for inspection.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "markup",
+          "span": "814-842",
+          "text": "  markup(input: MarkupRequest, media: Media): Promise<MarkupResult> {\n    // One round identity for the entire set. Old clients still send one target.\n    const selected = input.action === \"sendSavedBatch\" ? input.captures : [];\n    const unavailable = () => ({ok:false, message:[\n      \"Things left as they were\", \"I kept the saved marks and sent nothing.\",\n      \"The selection does not match the marks available in this round.\",\n      \"Choose the marks again on the current card.\", markupChangedCode\n    ].join(\"\\n\\n\")});\n    if (input.action === \"sendSavedBatch\" && (!selected.length || selected.length > MAX_MARKS || new Set(selected).size !== selected.length))\n      return Promise.resolve(unavailable());\n    const request = input.action === \"sendSavedBatch\" ? {\n      ...input, action: \"sendSaved\" as const,\n      target: { ...input.target, item: 0, side: \"proof\", capture: selected[0], frame: undefined } as const,\n    } : input;\n    const { id, revision, round, item, side } = request.target;\n    return this.decideLocked(id, async () => {\n      const candidate = this.store.get(id);\n      if (input.action === \"sendSavedBatch\" && input.lastFeedback !== undefined &&\n          (candidate?.feedback?.at(-1)?.at ?? \"\") !== input.lastFeedback) return unavailable();\n      const trialItem = candidate?.trial?.items[item - 1];\n      const url = hostedProofImage(trialItem, side);\n      const frame = request.target.frame;\n      const folder = join(this.config.data, \"proofs\", id);\n      const prefix = join(folder, `live-${round}-${item}-${side}`);\n      const latest = frame && hostedLiveProof(trialItem, side) && existsSync(prefix + \".json\")\n        ? JSON.parse(readFileSync(prefix + \".json\", \"utf8\")) as SavedCaptures : null;\n      const snapshot = latest?.frame === frame ? latest : latest?.history?.find(old => old.frame === frame);\n      const capture = request.target.capture;\n      const active = candidate?.commit === revision && candidate.round === round && actionsFor(candidate).includes(\"feedback\");"
+        }
+      ]
+    },
+    "feedback": {
+      "role": "work",
+      "label": "Return one feedback turn",
+      "method": "A changed round refuses stale feedback. Paseo receives one turn for the selected material. When its acknowledgement is missing, inspect the receipt before sending again.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "act",
+          "span": "683-693",
+          "text": "  act(id: string, action: string, text = \"\", files: string[] = [], revision?: string, marks: Mark[] = [], images?: { data: string; mimeType: string }[], expected?: { round: number; lastFeedback: string }): Promise<Outcome> {\n    return this.decideLocked(id, async () => {\n      const candidate = this.store.get(id);\n      if (expected && (!candidate || candidate.commit !== revision || candidate.round !== expected.round ||\n          (candidate.feedback?.at(-1)?.at ?? \"\") !== expected.lastFeedback)) return { ok: false, message: closedTrial };\n      if (revision && candidate?.commit !== revision &&\n          !(action === \"feedback\" && candidate?.replaces === revision))\n        return { ok: false, message: notice(\"trial-revision-changed\", \"I left the trial record as it was.\", \"The card has moved past this revision.\", \"Open the current card and tell the agent which revision you tried.\") };\n      return this.decide(id, action, text, files, revision, marks, images);\n    });\n  }"
+        },
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "decide",
+          "span": "1048-1074",
+          "text": "        const recipientProblem = await this.agents.feedbackRecipientProblem?.(candidate.agentId).catch(() => \"Paseo did not answer the recipient check.\");\n        if (recipientProblem) return { ok: false, message: [\n          \"Things left as they were\", `I did not send feedback for ${id}.`, recipientProblem,\n          \"Check the candidate’s agent session, then send the draft again.\", \"feedback-recipient-unavailable\",\n        ].join(\"\\n\\n\") };\n        const historical = tested !== candidate.commit;\n        const prompt = historical\n          ? `[assembly line] Feedback for ${candidate.id} at ${tested}, before revision ${candidate.commit}, in ${candidate.worktree}:\\n\\nThe owner ${said}${attached}`\n          : `[assembly line] The owner tried candidate ${candidate.id} at ${tested} and ${said}${attached}\\n\\n` +\n            `Make the changes on ${candidate.branch} in ${candidate.worktree}. Commit and submit again from that worktree.`;\n        const record: FeedbackRecord = { round: candidate.round, commit: tested, at: new Date().toISOString(), text: text.trim(), marks: kept, files: files.length };\n        const token = this.agents.recordFeedbackAttempt ? randomUUID() : undefined;\n        if (token) {\n          candidate.pendingFeedback = { token, agentId: candidate.agentId, target: record, historical, attachments: files };\n          this.store.save(candidate, false);\n        }\n        try {\n          await this.agents.send(candidate.agentId, token ? `${prompt}\\n\\nFeedback receipt ${token}` : prompt, images);\n        } catch (error) {\n          if (!token) throw error;\n          return { ...this.pendingFeedback(candidate), retainFeedbackFiles: true };\n        }\n        delete candidate.pendingFeedback;\n        if (!historical) this.recordFeedback(candidate, record);\n        else if (token) this.store.save(candidate, false);\n        return { ok: true, message: historical ? \"Sent feedback for the earlier revision.\" : \"Sent to the agent.\" };\n      }"
+        }
+      ]
+    },
+    "decision": {
+      "role": "human",
+      "label": "Decide on the trial",
+      "method": "The owner can accept the revision they tried. The workshop checks ancestry and repository state again when the decision is made.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "accept",
+          "span": "1298-1329",
+          "text": "    if (candidate.after) {\n      const { id, commit } = candidate.after;\n      const base = candidate.remote === \"local\" ? candidate.base : `origin/${candidate.base}`;\n      const refreshed = candidate.remote === \"local\" || (await git(candidate.checkout, \"fetch\", \"--quiet\", \"origin\", candidate.base)).code === 0;\n      if (!refreshed) return { ok: false, message: notice(\"stack-base-unavailable\", \"I left the candidate open.\",\n        `I could not fetch ${candidate.base} to check the predecessor.`, \"Try Accept again when the remote answers.\") };\n      if ((await git(candidate.checkout, \"merge-base\", \"--is-ancestor\", commit, base)).code !== 0) {\n        const message = [\"Things left as they were\", \"I did not merge the candidate.\",\n          `Its pinned parent ${id} at ${commit.slice(0, 7)} is absent from ${candidate.base}.`,\n          \"Open the parent trial to check the revision that needs to land.\", \"stack-parent-pending\"].join(\"\\n\\n\");\n        candidate.acceptRefusal = { revision: candidate.commit, round: candidate.round, message };\n        this.store.save(candidate, false);\n        return { ok: false, message };\n      }\n    }\n    // What is accepted is the commit on the card, not whatever the branch has become since.\n    if (candidate.remote === \"git\") {\n      const repo = githubRepository(await gitOut(candidate.checkout, \"config\", \"--get\", \"remote.origin.url\"));\n      if (repo) return this.acceptOnGitHub(candidate, repo);\n    }\n    const tip = candidate.remote === \"local\"\n      ? await gitOut(candidate.checkout, \"rev-parse\", candidate.branch)\n      : (await gitOut(candidate.checkout, \"ls-remote\", \"origin\", `refs/heads/${candidate.branch}`)).split(/\\s/)[0];\n    if (tip !== candidate.commit) {\n      return { ok: false, message: `The branch moved to ${tip.slice(0, 7)} after this candidate (${candidate.commit.slice(0, 7)}) was reviewed. Nothing was merged; wait for the new candidate.` };\n    }\n    candidate.run += 1;\n    this.store.move(candidate, \"accepting\", \"accepting\");\n    const back = (detail: string): Outcome => {\n      this.store.move(candidate, \"ready\", \"accept-refused\", detail);\n      return { ok: false, message: `Not merged. ${detail}` };\n    };"
+        }
+      ]
+    },
+    "parent": {
+      "role": "decision",
+      "label": "Check the pinned parent",
+      "method": "The pinned commit must reach the base before the dependent candidate can be accepted. A newer parent can satisfy the pin if it carries that commit.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "accept",
+          "span": "1298-1316",
+          "text": "    if (candidate.after) {\n      const { id, commit } = candidate.after;\n      const base = candidate.remote === \"local\" ? candidate.base : `origin/${candidate.base}`;\n      const refreshed = candidate.remote === \"local\" || (await git(candidate.checkout, \"fetch\", \"--quiet\", \"origin\", candidate.base)).code === 0;\n      if (!refreshed) return { ok: false, message: notice(\"stack-base-unavailable\", \"I left the candidate open.\",\n        `I could not fetch ${candidate.base} to check the predecessor.`, \"Try Accept again when the remote answers.\") };\n      if ((await git(candidate.checkout, \"merge-base\", \"--is-ancestor\", commit, base)).code !== 0) {\n        const message = [\"Things left as they were\", \"I did not merge the candidate.\",\n          `Its pinned parent ${id} at ${commit.slice(0, 7)} is absent from ${candidate.base}.`,\n          \"Open the parent trial to check the revision that needs to land.\", \"stack-parent-pending\"].join(\"\\n\\n\");\n        candidate.acceptRefusal = { revision: candidate.commit, round: candidate.round, message };\n        this.store.save(candidate, false);\n        return { ok: false, message };\n      }\n    }\n    // What is accepted is the commit on the card, not whatever the branch has become since.\n    if (candidate.remote === \"git\") {\n      const repo = githubRepository(await gitOut(candidate.checkout, \"config\", \"--get\", \"remote.origin.url\"));\n      if (repo) return this.acceptOnGitHub(candidate, repo);"
+        }
+      ]
+    },
+    "file": {
+      "role": "work",
+      "label": "File the accepted build",
+      "method": "The accepted build and its launcher follow the verified merge revision. If installation cannot finish, the record keeps a route back to it.",
+      "sources": [
+        {
+          "repository": "assembly",
+          "revision": "d38cbc400c6dc5bdc96347dba4940a4c9f2359dd",
+          "path": "server/core/line.ts",
+          "symbol": "finishAccept",
+          "span": "1377-1400",
+          "text": "  private async finishAccept(candidate: Candidate, merged: string): Promise<Outcome> {\n    // Deploy only what was approved: the merge result must hold exactly the candidate's files.\n    const same = (await gitOut(candidate.checkout, \"rev-parse\", `${merged}^{tree}`)) === (await gitOut(candidate.checkout, \"rev-parse\", `${candidate.commit}^{tree}`));\n    candidate.deployed = { commit: merged };\n    const build = candidate.build && candidate.build.commit === candidate.commit ? candidate.build : undefined;\n    // The trial is over either way. Its installation goes first, so a project that installs both modes\n    // in one place still ends with the accepted version.\n    await this.removeTrial(candidate);\n    // An earlier accepted revision still waiting to be installed must not be installed over this one.\n    for (const older of this.store.list()) {\n      const theirs = older.deployed?.commit;\n      if (older.id === candidate.id || older.project !== candidate.project || older.event.code !== \"merged-not-installed\" || !theirs) continue;\n      if ((await git(candidate.checkout, \"merge-base\", \"--is-ancestor\", theirs, merged)).code === 0) {\n        this.store.move(older, \"deployed\", \"install-passed-over\", merged.slice(0, 7));\n      }\n    }\n    if (!same) {\n      this.store.move(candidate, \"deployed\", \"merged-not-built\");\n    } else if (build?.kind === \"deck\" && build.command) {\n      const built = await this.heavy(candidate, \"builds\", () => this.deck.build(build.command!, merged, candidate.checkout, true), true);\n      if (!built.ok) {\n        this.store.move(candidate, \"deployed\", \"merged-build-failed\", tail(built.notes, 3));\n        this.prune();\n        return { ok: false, message: `Merged as ${merged.slice(0, 7)}, but its build failed.` };"
+        }
+      ]
+    }
+  }
+}

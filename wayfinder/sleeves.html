@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>waterfall</title>
+<style>
+body{color:var(--foreground,#272331);font:15px/1.4 system-ui;margin:0}
+svg{width:100%;display:block;max-height:380px;touch-action:pan-y;cursor:ew-resize}
+nav{display:flex;align-items:center;justify-content:space-between}
+nav button{font:inherit;font-weight:600;cursor:pointer;border:0;background:none;min-height:44px;color:var(--primary,#325572)}
+</style>
+<svg viewBox="0 0 480 245" role="img" aria-label="Overlapping record sleeves"></svg>
+<nav><button id="prev">previous</button><output aria-live="polite"></output><button id="next">next</button></nav>
+<script>
+const names=['Static','Storm','Sleep','Antennas','Echo'],colors=['#bd6949','#9a94c0','#548689','#c49865','#7c6685']
+const stage=document.querySelector('svg')
+let p=0,x,start
+const spread=34
+function show(v){
+ p=Math.max(0,Math.min(4,v))
+ stage.innerHTML=names.map((name,i)=>({name,i})).sort((a,b)=>Math.abs(b.i-p)-Math.abs(a.i-p)).map(({name,i})=>{
+ const d=i-p
+ return '<g transform="translate('+(139+d*spread)+' '+(19+Math.abs(d)*6)+') rotate('+(d*7)+' 100 200)"><rect width="200" height="200" fill="'+colors[i]+'"/><circle cx="'+(52+i*21)+'" cy="104" r="60" fill="#241e2a"/><circle cx="'+(52+i*21)+'" cy="104" r="17" fill="#e8d5b4"/><text x="13" y="30" fill="#17131c" font-size="20">'+name+'</text></g>'
+ }).join('')
+ document.querySelector('output').value=(Math.round(p)+1)+' / 5'
+}
+function pick(n){show(Math.round(n));window.genui?.remember(p)}
+prev.onclick=()=>pick(p-1)
+next.onclick=()=>pick(p+1)
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);x=e.clientX;start=p}
+stage.onpointermove=e=>{if(x!=null)show(start+(x-e.clientX)*480/stage.clientWidth/spread)}
+stage.onpointerup=()=>{x=null;pick(p)}
+stage.onpointercancel=()=>{x=null;show(start)}
+show(Number(window.genui?.state)||0)
+</script>

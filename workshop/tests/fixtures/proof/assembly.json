@@ -1,0 +1,61 @@
+{
+  "id": "assembly",
+  "base": "main",
+  "checks": [
+    "node --test tests/"
+  ],
+  "review": {
+    "focus": "Decisions that merge, install or remove: what each leaves behind when a step stops partway, and whether a recipe without the new fields behaves as before."
+  },
+  "build": {
+    "command": [
+      "node",
+      "tools/rehearsal/prepare.mjs"
+    ],
+    "outputs": [
+      {
+        "path": "dist/compact-window/trial.txt",
+        "label": "Window trial instructions"
+      },
+      {
+        "path": "dist/compact-window/practice.html",
+        "label": "Live trial sample"
+      },
+      {
+        "path": "dist/compact-window/line.html",
+        "label": "Practice Line"
+      },
+      {
+        "path": "docs/project-map.html",
+        "label": "Project map"
+      }
+    ],
+    "try": "Open Practice Line and choose Add a project. Enter https://github.com/example/notes and choose Set up project, then Trials. Mark a passage. Keep text for later and find it in Later. Return to Trials, choose Understand this and send twice. The first send simulates an offline agent. Check that the round stays open. Request changes, then open Feedback history to compare rounds. Reload to start over. Open on host still launches the compact sample.",
+    "setup": {
+      "command": [
+        "node",
+        "tools/live/compact-sample.mjs",
+        "prepare"
+      ]
+    },
+    "launch": [
+      "node",
+      "tools/live/compact-sample.mjs",
+      "open"
+    ]
+  },
+  "trial": {
+    "form": "evidence",
+    "preview": {
+      "path": "dist/compact-window/line.html",
+      "command": [
+        "node",
+        "tools/rehearsal/prepare.mjs"
+      ],
+      "check": {
+        "click": "[aria-label=\"Add a project\"]",
+        "expect": "[aria-label=\"Repository link to put on the line\"]"
+      }
+    }
+  }
+}

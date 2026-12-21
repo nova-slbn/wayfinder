@@ -1,0 +1,9 @@
+{
+  "id": "assembly",
+  "name": "assembly",
+  "description": "Review changes, try builds and decide what to merge.",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.17.1"
+  }
+}

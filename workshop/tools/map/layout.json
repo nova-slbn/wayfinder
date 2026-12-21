@@ -1,0 +1,912 @@
+{
+  "views": [
+    {
+      "title": "Trial and feedback",
+      "height": 1070,
+      "stations": {
+        "submit": [
+          110,
+          66
+        ],
+        "checks": [
+          110,
+          170
+        ],
+        "review": [
+          110,
+          276
+        ],
+        "trail": [
+          110,
+          374
+        ],
+        "build": [
+          110,
+          476
+        ],
+        "trial": [
+          110,
+          594
+        ],
+        "accept": [
+          110,
+          710
+        ],
+        "files": [
+          110,
+          830
+        ],
+        "filed": [
+          110,
+          974
+        ],
+        "feedback": [
+          428,
+          632
+        ],
+        "revise": [
+          428,
+          514
+        ],
+        "reject": [
+          428,
+          749
+        ],
+        "withheld": [
+          428,
+          914
+        ]
+      },
+      "edges": [
+        [
+          "submit",
+          "checks",
+          "main"
+        ],
+        [
+          "checks",
+          "review",
+          "main"
+        ],
+        [
+          "review",
+          "trail",
+          "main"
+        ],
+        [
+          "trail",
+          "build",
+          "main"
+        ],
+        [
+          "checks",
+          "revise",
+          "handoff",
+          [
+            [
+              290,
+              222
+            ],
+            [
+              428,
+              230
+            ],
+            [
+              428,
+              467
+            ]
+          ]
+        ],
+        [
+          "review",
+          "revise",
+          "handoff",
+          [
+            [
+              290,
+              308
+            ],
+            [
+              405,
+              325
+            ],
+            [
+              405,
+              420
+            ],
+            [
+              428,
+              472
+            ]
+          ]
+        ],
+        [
+          "build",
+          "trial",
+          "handoff"
+        ],
+        [
+          "trial",
+          "accept",
+          "main"
+        ],
+        [
+          "accept",
+          "files",
+          "main"
+        ],
+        [
+          "files",
+          "filed",
+          "main"
+        ],
+        [
+          "trial",
+          "feedback",
+          "branch",
+          [
+            [
+              225,
+              632
+            ],
+            [
+              395,
+              632
+            ]
+          ]
+        ],
+        [
+          "feedback",
+          "revise",
+          "handoff"
+        ],
+        [
+          "revise",
+          "submit",
+          "retry",
+          [
+            [
+              520,
+              470
+            ],
+            [
+              710,
+              470
+            ],
+            [
+              710,
+              24
+            ],
+            [
+              110,
+              24
+            ]
+          ]
+        ],
+        [
+          "trial",
+          "reject",
+          "branch",
+          [
+            [
+              180,
+              666
+            ],
+            [
+              389,
+              666
+            ],
+            [
+              389,
+              749
+            ]
+          ]
+        ],
+        [
+          "files",
+          "withheld",
+          "branch",
+          [
+            [
+              270,
+              914
+            ],
+            [
+              395,
+              914
+            ]
+          ]
+        ]
+      ],
+      "captions": [
+        [
+          124,
+          541,
+          "trial to owner"
+        ],
+        [
+          190,
+          594,
+          "change"
+        ],
+        [
+          442,
+          571,
+          "note to agent"
+        ],
+        [
+          454,
+          433,
+          "resubmit ↶"
+        ],
+        [
+          427,
+          702,
+          "decline"
+        ],
+        [
+          305,
+          871,
+          "files differ"
+        ],
+        [
+          138,
+          938,
+          "same files"
+        ],
+        [
+          280,
+          197,
+          "failure to agent"
+        ],
+        [
+          458,
+          328,
+          "review to agent"
+        ]
+      ],
+      "offsets": {
+        "checks": -16,
+        "review": -16,
+        "trial": -17,
+        "files": -16,
+        "trail": 0,
+        "revise": 19,
+        "accept": 40
+      }
+    },
+    {
+      "title": "Setup and checks",
+      "height": 845,
+      "stations": {
+        "onboard": [
+          110,
+          65
+        ],
+        "submit": [
+          110,
+          202
+        ],
+        "checks": [
+          110,
+          330
+        ],
+        "review": [
+          110,
+          490
+        ],
+        "trail": [
+          110,
+          642
+        ],
+        "build": [
+          110,
+          768
+        ],
+        "outstanding": [
+          424,
+          70
+        ],
+        "revise": [
+          424,
+          253
+        ],
+        "retry": [
+          424,
+          407
+        ],
+        "capacity": [
+          424,
+          704
+        ]
+      },
+      "edges": [
+        [
+          "onboard",
+          "submit",
+          "main"
+        ],
+        [
+          "submit",
+          "checks",
+          "main"
+        ],
+        [
+          "checks",
+          "review",
+          "main"
+        ],
+        [
+          "review",
+          "trail",
+          "main"
+        ],
+        [
+          "trail",
+          "build",
+          "main"
+        ],
+        [
+          "outstanding",
+          "revise",
+          "handoff"
+        ],
+        [
+          "checks",
+          "revise",
+          "handoff",
+          [
+            [
+              235,
+              253
+            ],
+            [
+              385,
+              253
+            ]
+          ]
+        ],
+        [
+          "review",
+          "revise",
+          "handoff",
+          [
+            [
+              335,
+              490
+            ],
+            [
+              703,
+              490
+            ],
+            [
+              703,
+              253
+            ],
+            [
+              600,
+              253
+            ]
+          ]
+        ],
+        [
+          "revise",
+          "submit",
+          "retry",
+          [
+            [
+              424,
+              173
+            ],
+            [
+              207,
+              173
+            ],
+            [
+              165,
+              202
+            ]
+          ]
+        ],
+        [
+          "retry",
+          "checks",
+          "retry",
+          [
+            [
+              424,
+              374
+            ],
+            [
+              220,
+              374
+            ],
+            [
+              110,
+              365
+            ]
+          ]
+        ],
+        [
+          "checks",
+          "trail",
+          "branch",
+          [
+            [
+              42,
+              380
+            ],
+            [
+              42,
+              600
+            ]
+          ]
+        ],
+        [
+          "capacity",
+          "build",
+          "retry",
+          [
+            [
+              311,
+              768
+            ],
+            [
+              190,
+              768
+            ]
+          ]
+        ]
+      ],
+      "captions": [
+        [
+          438,
+          144,
+          "work to agent"
+        ],
+        [
+          444,
+          196,
+          "check failed"
+        ],
+        [
+          165,
+          122,
+          "revised commit ↶"
+        ],
+        [
+          425,
+          455,
+          "to agent"
+        ],
+        [
+          122,
+          564,
+          "verdict recorded"
+        ],
+        [
+          141,
+          526,
+          "review off"
+        ],
+        [
+          149,
+          675,
+          "slot available"
+        ]
+      ],
+      "offsets": {
+        "submit": 22,
+        "checks": 12,
+        "review": 26,
+        "build": 20,
+        "revise": 20
+      }
+    },
+    {
+      "title": "Merge and recovery",
+      "height": 975,
+      "stations": {
+        "trial": [
+          308,
+          50
+        ],
+        "accept": [
+          308,
+          172
+        ],
+        "files": [
+          308,
+          690
+        ],
+        "filed": [
+          308,
+          895
+        ],
+        "repair": [
+          480,
+          306
+        ],
+        "github": [
+          480,
+          483
+        ],
+        "forward": [
+          54,
+          483
+        ],
+        "revise": [
+          480,
+          104
+        ],
+        "withheld": [
+          480,
+          809
+        ]
+      },
+      "edges": [
+        [
+          "trial",
+          "accept",
+          "main"
+        ],
+        [
+          "accept",
+          "files",
+          "main"
+        ],
+        [
+          "files",
+          "filed",
+          "main"
+        ],
+        [
+          "accept",
+          "revise",
+          "handoff",
+          [
+            [
+              351,
+              104
+            ]
+          ]
+        ],
+        [
+          "accept",
+          "repair",
+          "branch",
+          [
+            [
+              329,
+              306
+            ]
+          ]
+        ],
+        [
+          "repair",
+          "accept",
+          "retry",
+          [
+            [
+              480,
+              216
+            ],
+            [
+              368,
+              216
+            ]
+          ]
+        ],
+        [
+          "accept",
+          "github",
+          "handoff",
+          [
+            [
+              308,
+              355
+            ],
+            [
+              387,
+              483
+            ]
+          ]
+        ],
+        [
+          "accept",
+          "forward",
+          "branch",
+          [
+            [
+              54,
+              245
+            ]
+          ]
+        ],
+        [
+          "github",
+          "files",
+          "branch",
+          [
+            [
+              480,
+              642
+            ]
+          ]
+        ],
+        [
+          "forward",
+          "files",
+          "branch",
+          [
+            [
+              54,
+              639
+            ]
+          ]
+        ],
+        [
+          "files",
+          "withheld",
+          "branch",
+          [
+            [
+              357,
+              809
+            ]
+          ]
+        ]
+      ],
+      "captions": [
+        [
+          492,
+          57,
+          "head moved"
+        ],
+        [
+          488,
+          265,
+          "no binding"
+        ],
+        [
+          487,
+          206,
+          "repaired ↶"
+        ],
+        [
+          462,
+          403,
+          "owner on GitHub"
+        ],
+        [
+          76,
+          377,
+          "other Git"
+        ],
+        [
+          178,
+          568,
+          "Entire"
+        ],
+        [
+          470,
+          753,
+          "changed tree"
+        ],
+        [
+          330,
+          849,
+          "same tree"
+        ]
+      ],
+      "offsets": {
+        "accept": -29,
+        "files": 29,
+        "trial": 0,
+        "forward": 0
+      },
+      "leftLabels": [
+        "accept",
+        "files",
+        "trial"
+      ]
+    },
+    {
+      "title": "Proof and delivery",
+      "height": 1040,
+      "stations": {
+        "build": [
+          96,
+          50
+        ],
+        "dest": [
+          96,
+          180
+        ],
+        "viewer": [
+          96,
+          365
+        ],
+        "host": [
+          435,
+          295
+        ],
+        "phone": [
+          435,
+          505
+        ],
+        "marks": [
+          96,
+          628
+        ],
+        "feedback": [
+          96,
+          790
+        ],
+        "revise": [
+          96,
+          940
+        ]
+      },
+      "edges": [
+        [
+          "build",
+          "dest",
+          "main"
+        ],
+        [
+          "dest",
+          "viewer",
+          "main"
+        ],
+        [
+          "dest",
+          "host",
+          "branch"
+        ],
+        [
+          "dest",
+          "phone",
+          "branch",
+          [
+            [
+              740,
+              180
+            ],
+            [
+              740,
+              455
+            ],
+            [
+              435,
+              455
+            ]
+          ]
+        ],
+        [
+          "viewer",
+          "marks",
+          "main"
+        ],
+        [
+          "host",
+          "marks",
+          "branch",
+          [
+            [
+              327,
+              387
+            ],
+            [
+              327,
+              550
+            ],
+            [
+              96,
+              565
+            ]
+          ]
+        ],
+        [
+          "phone",
+          "feedback",
+          "handoff",
+          [
+            [
+              435,
+              735
+            ],
+            [
+              220,
+              790
+            ]
+          ]
+        ],
+        [
+          "marks",
+          "feedback",
+          "main"
+        ],
+        [
+          "feedback",
+          "revise",
+          "handoff"
+        ]
+      ],
+      "captions": [
+        [
+          116,
+          105,
+          "trial intent"
+        ],
+        [
+          111,
+          267,
+          "HTML"
+        ],
+        [
+          470,
+          247,
+          "host"
+        ],
+        [
+          586,
+          428,
+          "APK"
+        ],
+        [
+          114,
+          528,
+          "proof frame"
+        ],
+        [
+          459,
+          655,
+          "device notes"
+        ],
+        [
+          122,
+          676,
+          "pin and note"
+        ],
+        [
+          112,
+          865,
+          "to author"
+        ]
+      ],
+      "offsets": {
+        "dest": -23,
+        "marks": 22,
+        "feedback": 22
+      }
+    }
+  ],
+  "labels": {
+    "submit": "Agent submits",
+    "checks": "Checks pass?",
+    "review": "Review verdict",
+    "trail": "Record revision",
+    "build": "Which trial?",
+    "trial": "Try the build",
+    "accept": "Same tip?",
+    "files": "Files match?",
+    "filed": "Use accepted version",
+    "feedback": "Send feedback",
+    "revise": "Agent revises",
+    "reject": "Reject trial",
+    "withheld": "Build withheld",
+    "onboard": "Set up project",
+    "capacity": "Wait for capacity",
+    "retry": "Run again",
+    "outstanding": "Find missing work",
+    "repair": "Repair binding",
+    "github": "Review pull request",
+    "forward": "Git base",
+    "dest": "Where to open?",
+    "viewer": "Open proof",
+    "host": "Launch on host",
+    "phone": "Download APK",
+    "marks": "Mark a frame"
+  }
+}

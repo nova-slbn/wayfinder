@@ -1,0 +1,14 @@
+<div id="root"></div>
+<script type="text/jsx">
+  import { createRoot } from "react-dom/client";
+  import { useState } from "react";
+  function Fold() {
+    const [open, toggle] = useState(false);
+    return (
+      <button id="counter" onClick={() => toggle(!open)}>
+        {open ? "open" : "closed"}
+      </button>
+    );
+  }
+  createRoot(document.getElementById("root")).render(<Fold />);
+</script>

@@ -1,0 +1,883 @@
+{
+  "revision": "92b111129ad31230b98b50e03001b6304d53dafe",
+  "sections": [
+    {
+      "title": "Try a change",
+      "stations": [
+        "submit",
+        "checks",
+        "review",
+        "trail",
+        "build",
+        "trial",
+        "accept",
+        "files",
+        "filed"
+      ]
+    },
+    {
+      "title": "Respond to a trial",
+      "stations": [
+        "feedback",
+        "revise",
+        "reject",
+        "repair",
+        "github",
+        "forward",
+        "withheld"
+      ]
+    },
+    {
+      "title": "Set up and recover work",
+      "stations": [
+        "onboard",
+        "capacity",
+        "retry",
+        "outstanding"
+      ]
+    },
+    {
+      "title": "Proof and delivery",
+      "stations": [
+        "dest",
+        "viewer",
+        "host",
+        "phone",
+        "marks"
+      ]
+    }
+  ],
+  "nodes": {
+    "submit": {
+      "name": "Hand in a committed branch",
+      "kind": "work",
+      "method": "An agent submits from its worktree through Paseo or the assembly command. The line checks for a clean feature branch ahead of its base, pushes it when there is a remote, and records the commit. Another submission on that live branch starts a new round on the same card.",
+      "refs": [
+        [
+          "cli/assembly.ts",
+          "submit",
+          151,
+          168
+        ],
+        [
+          "server/core/line.ts",
+          "Line.submit",
+          135,
+          156
+        ],
+        [
+          "server/core/line.ts",
+          "Line.submit",
+          193,
+          215
+        ]
+      ],
+      "links": [
+        [
+          "Submitted commit and project checks",
+          "checks"
+        ],
+        [
+          "First time with this repository",
+          "onboard"
+        ]
+      ]
+    },
+    "checks": {
+      "name": "Run the project’s checks",
+      "kind": "decision",
+      "method": "Assembly reads the recipe and runs its commands from a snapshot of the submitted commit. Editing the author’s checkout during the run does not change this snapshot. A failed command stops the run and sends a diagnostic to the author. A newer submission takes over. When downloads are available, the card links the command log to the tested commit.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          280,
+          298
+        ],
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          322,
+          340
+        ],
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          342,
+          365
+        ]
+      ],
+      "links": [
+        [
+          "Failed check and diagnostic",
+          "revise"
+        ],
+        [
+          "Passing commit, review enabled",
+          "review"
+        ],
+        [
+          "Review disabled, checked commit",
+          "trail"
+        ]
+      ]
+    },
+    "review": {
+      "name": "Read the change against the request",
+      "kind": "decision",
+      "method": "The reviewer gets the author’s summary and the diff against the base. A request for changes goes back to the author within the configured round limit. Beyond it the card carries the unresolved finding. An unavailable reviewer also leaves a visible result and the trial can proceed.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.review",
+          590,
+          601
+        ],
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          370,
+          386
+        ]
+      ],
+      "links": [
+        [
+          "Findings within the round limit",
+          "revise"
+        ],
+        [
+          "Verdict recorded for this commit",
+          "trail"
+        ]
+      ]
+    },
+    "trail": {
+      "name": "Record the reviewed revision",
+      "kind": "work",
+      "method": "For an Entire repository the line asks for a change record and saves its binding or the reason it could not get one. A trial can still reach the owner with a missing binding. Acceptance checks that binding again. Other repository hosts skip this step.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          388,
+          396
+        ],
+        [
+          "server/core/line.ts",
+          "Line.accept",
+          1168,
+          1178
+        ]
+      ],
+      "links": [
+        [
+          "Commit and project build recipe",
+          "build"
+        ]
+      ]
+    },
+    "build": {
+      "name": "Prepare what the owner can try",
+      "kind": "decision",
+      "method": "A desktop recipe files a trial version and remembers the previous version. Android builds get an install link. An artifact recipe can provide downloads, a page, or a prepared directory for launch. A project with no build recipe can reach review of the change itself.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          398,
+          417
+        ],
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          425,
+          444
+        ],
+        [
+          "server/core/artifact.ts",
+          "buildArtifact",
+          76,
+          91
+        ],
+        [
+          "server/core/trial.ts",
+          "planTrial",
+          166,
+          179
+        ],
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          461,
+          477
+        ]
+      ],
+      "links": [
+        [
+          "Trial result or checked change",
+          "trial"
+        ],
+        [
+          "Build diagnostic goes to the author",
+          "revise"
+        ],
+        [
+          "Download service unavailable",
+          "retry"
+        ],
+        [
+          "Work waits for capacity",
+          "capacity"
+        ],
+        [
+          "Recipe and trial intent",
+          "dest"
+        ]
+      ]
+    },
+    "trial": {
+      "name": "Open A while B stays selected",
+      "kind": "human",
+      "method": "You selected B in Saved builds. Open the card for A and you still get A. A shared launcher would follow the current selection and run B. The card checks the filed version against its commit before launch. If A is missing, you need another build. The test runs A and checks that B stays selected.",
+      "refs": [
+        [
+          "tests/line.test.ts",
+          "filed build test",
+          316,
+          333
+        ],
+        [
+          "client/line.tsx",
+          "CandidateCard",
+          787,
+          807
+        ],
+        [
+          "server/core/line.ts",
+          "Line.launchLocked",
+          1280,
+          1296
+        ],
+        [
+          "server/core/line.ts",
+          "Line.launchLocked",
+          1325,
+          1334
+        ],
+        [
+          "server/core/deck.ts",
+          "Deck.launchVersion",
+          236,
+          241
+        ]
+      ],
+      "links": [
+        [
+          "Accept the reviewed commit",
+          "accept"
+        ],
+        [
+          "Send feedback",
+          "feedback"
+        ],
+        [
+          "Reject the trial",
+          "reject"
+        ],
+        [
+          "Choose a destination",
+          "dest"
+        ]
+      ]
+    },
+    "accept": {
+      "name": "Does this branch still hold the trial?",
+      "kind": "decision",
+      "method": "Suppose the owner tries commit A and the author pushes B before Accept. Merging the branch tip would deliver B under A’s review. On the Entire path the line checks the tip, the change binding and the fetched base. The extra round costs another trial when B was harmless. Reconsider that cost if a future workflow can independently establish what the owner approved for B. Joined submissions check readiness together, then merge in sequence. A later stop can leave earlier projects merged.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.accept",
+          1150,
+          1178
+        ],
+        [
+          "server/core/line.ts",
+          "Line.accept",
+          1182,
+          1192
+        ],
+        [
+          "tests/line.test.ts",
+          "moving branch test",
+          170,
+          195
+        ],
+        [
+          "server/core/line.ts",
+          "Line.acceptJoined",
+          993,
+          1023
+        ]
+      ],
+      "links": [
+        [
+          "Verified Entire merge",
+          "files"
+        ],
+        [
+          "New branch tip needs a fresh submission",
+          "revise"
+        ],
+        [
+          "Missing or stale Entire change",
+          "repair"
+        ],
+        [
+          "Confirmed base conflict goes to the author",
+          "revise"
+        ],
+        [
+          "GitHub owns the merge",
+          "github"
+        ],
+        [
+          "Local or other Git repository",
+          "forward"
+        ]
+      ]
+    },
+    "files": {
+      "name": "Did the merge preserve the trial’s files?",
+      "kind": "decision",
+      "method": "The line compares Git tree IDs. A merge commit can have a different ID while containing the same files. Matching trees let it file the desktop build at the merged revision or retain the trial links for other outputs. A changed tree records the merge and withholds the build.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.finishAccept",
+          1213,
+          1238
+        ]
+      ],
+      "links": [
+        [
+          "Matching files and successful filing",
+          "filed"
+        ],
+        [
+          "Different files, build failure or installation pending",
+          "withheld"
+        ]
+      ]
+    },
+    "filed": {
+      "name": "Use the accepted version",
+      "kind": "work",
+      "method": "The card records the landed commit. A desktop recipe files a build of that commit. Saved builds can switch the active version later. For an artifact with setup, assembly installs in accepted mode. A missing input can leave the merge complete and the installation pending. A matching downloadable build can keep its trial links.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.finishAccept",
+          1239,
+          1268
+        ],
+        [
+          "server/core/deck.ts",
+          "Deck.use",
+          328,
+          336
+        ]
+      ],
+      "links": []
+    },
+    "feedback": {
+      "name": "Send the author a trial observation",
+      "kind": "human",
+      "method": "Mark the first item Fails and add a note. Visit Saved builds and return. The screen holds the draft by candidate, and shows the marks only for that revision and round. A failed send leaves the draft in place. Delivery of current feedback hands the trial back to the author. Words about the previous revision can travel separately, but current item numbers cannot travel with them.",
+      "refs": [
+        [
+          "client/line.tsx",
+          "CandidateCard",
+          659,
+          678
+        ],
+        [
+          "client/line.tsx",
+          "CandidateCard",
+          732,
+          753
+        ],
+        [
+          "server/core/line.ts",
+          "Line.decide",
+          912,
+          937
+        ],
+        [
+          "server/core/line.ts",
+          "Line.markup",
+          841,
+          864
+        ]
+      ],
+      "links": [
+        [
+          "Feedback and any attachments go to the submitting agent",
+          "revise"
+        ]
+      ]
+    },
+    "revise": {
+      "name": "Revise on the same branch",
+      "kind": "work",
+      "method": "The agent works from the check output, review finding, merge conflict or owner’s feedback. Committing and submitting the revision starts checks again. The next card identifies the commit it replaces when the commit changed.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.decide",
+          929,
+          943
+        ],
+        [
+          "server/core/line.ts",
+          "Line.submit",
+          193,
+          215
+        ]
+      ],
+      "links": [
+        [
+          "Revised commit and summary",
+          "submit"
+        ]
+      ]
+    },
+    "reject": {
+      "name": "Reject a trial and check cleanup",
+      "kind": "human",
+      "method": "When the rejected trial is selected, assembly attempts to restore the previous desktop version. A first trial can leave nothing selected. A different active version stays selected. The line also tries the project’s removal command where available. Check the card for leftovers. The worktree and branch remain.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.reject",
+          1033,
+          1054
+        ],
+        [
+          "server/core/line.ts",
+          "Line.removeTrial",
+          1565,
+          1582
+        ]
+      ],
+      "links": []
+    },
+    "repair": {
+      "name": "Recover an Entire change binding",
+      "kind": "human",
+      "method": "Repair first looks for evidence that the merge already landed. Otherwise it asks Entire for a matching change record. A repaired card returns to the owner for acceptance with the saved trial.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.repair",
+          1071,
+          1085
+        ]
+      ],
+      "links": [
+        [
+          "Binding restored",
+          "accept"
+        ],
+        [
+          "Merge already found",
+          "files"
+        ],
+        [
+          "Working branch changed",
+          "revise"
+        ]
+      ]
+    },
+    "github": {
+      "name": "Review and merge on GitHub",
+      "kind": "human",
+      "method": "The owner merges the pull request on GitHub. Check merge looks for the reviewed commit on the base. For a squash it checks the pull request’s head, destination and landed merge commit. A pull request for a different head leaves the card open.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.acceptOnGitHub",
+          1087,
+          1112
+        ],
+        [
+          "tests/lifecycle.test.ts",
+          "squash verification",
+          549,
+          570
+        ]
+      ],
+      "links": [
+        [
+          "Verified base revision",
+          "files"
+        ]
+      ]
+    },
+    "forward": {
+      "name": "Advance the Git base",
+      "kind": "work",
+      "method": "For another Git remote the line pushes the candidate commit to the base and fetches the result. In a local repository it checks ancestry before advancing the base. A diverged local base sends the change back for an update.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.accept",
+          1193,
+          1210
+        ]
+      ],
+      "links": [
+        [
+          "Landed revision",
+          "files"
+        ],
+        [
+          "Base moved on",
+          "revise"
+        ]
+      ]
+    },
+    "withheld": {
+      "name": "Read why the merge has no usable build",
+      "kind": "work",
+      "method": "A changed tree leaves the merge recorded without a matching build. If a desktop build failed, Retry filing uses the landed revision. If setup needs a value, Install accepted version can finish it later. A newer installation can supersede that retry.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.finishAccept",
+          1230,
+          1238
+        ],
+        [
+          "server/core/line.ts",
+          "Line.finishAccept",
+          1244,
+          1260
+        ],
+        [
+          "server/core/line.ts",
+          "Line.launchLocked",
+          1282,
+          1290
+        ],
+        [
+          "server/core/line.ts",
+          "Line.decide",
+          944,
+          950
+        ]
+      ],
+      "links": [
+        [
+          "Retry filing or finish installation when available",
+          "filed"
+        ]
+      ]
+    },
+    "onboard": {
+      "name": "Put a repository on the line",
+      "kind": "human",
+      "method": "Paste the repository link in Projects or run assembly onboard. Setup records each step. On Entire it prepares the project configuration and Paseo registration. On GitHub it proposes the setup files on a branch for the owner to merge and recheck. The configuration supplies the checks and build recipe for future submissions. In assembly can detect a standalone HTML trial or a locked Vite project. Use Test trial setup to repeat the viewer check.",
+      "refs": [
+        [
+          "client/line.tsx",
+          "LineScreen",
+          1014,
+          1032
+        ],
+        [
+          "client/line.tsx",
+          "LineScreen",
+          1136,
+          1156
+        ],
+        [
+          "server/core/onboard.ts",
+          "Onboard.run",
+          250,
+          278
+        ],
+        [
+          "server/core/onboard.ts",
+          "Onboard.github",
+          327,
+          338
+        ],
+        [
+          "server/core/onboard.ts",
+          "Onboard.steps",
+          515,
+          535
+        ],
+        [
+          "server/core/preview.ts",
+          "discoverPreview",
+          41,
+          56
+        ],
+        [
+          "server/core/onboard.ts",
+          "Onboard.testTrial",
+          182,
+          201
+        ]
+      ],
+      "links": [
+        [
+          "Configured project and agent worktree",
+          "submit"
+        ]
+      ]
+    },
+    "capacity": {
+      "name": "Wait for a build or review slot",
+      "kind": "work",
+      "method": "Heavy work goes through a shared pool. A waiting run records the reason on its card and checks whether it still owns the work. An accepted desktop build has priority over queued trials.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.heavy",
+          534,
+          556
+        ]
+      ],
+      "links": [
+        [
+          "Slot granted to trial build",
+          "build"
+        ],
+        [
+          "Slot granted to reviewer",
+          "review"
+        ]
+      ]
+    },
+    "retry": {
+      "name": "Restart the stopped work",
+      "kind": "human",
+      "method": "Run again starts at checks. On a ready card with a build, Build again starts at the build step. At startup the line also resumes interrupted work. It can resume a build directly when the stored checks passed on the same commit.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.decide",
+          952,
+          963
+        ],
+        [
+          "server/core/line.ts",
+          "Line.reconcile",
+          1425,
+          1431
+        ]
+      ],
+      "links": [
+        [
+          "Full rerun",
+          "checks"
+        ],
+        [
+          "Build-only restart",
+          "build"
+        ]
+      ]
+    },
+    "outstanding": {
+      "name": "Find a branch with no current candidate",
+      "kind": "human",
+      "method": "Find unsubmitted work reconciles open cards with Git and searches managed projects for unsubmitted commits and dirty worktrees. The owner can ask an agent to commit and submit the missing work. Check now separately reports the host’s limits, Entire login, desktop deck, phone prerequisites and free space.",
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.outstanding",
+          1709,
+          1739
+        ],
+        [
+          "server/core/line.ts",
+          "Line.status",
+          1766,
+          1779
+        ]
+      ],
+      "links": [
+        [
+          "Outstanding work goes to the author",
+          "revise"
+        ]
+      ]
+    },
+    "dest": {
+      "name": "Where to open?",
+      "kind": "decision",
+      "links": [
+        [
+          "HTML proof",
+          "viewer"
+        ],
+        [
+          "Desktop build",
+          "host"
+        ],
+        [
+          "Android package",
+          "phone"
+        ]
+      ],
+      "refs": [
+        [
+          "shared/destinations.ts",
+          "resolveDestinations",
+          24,
+          30
+        ],
+        [
+          "client/line.tsx",
+          "CandidateCard",
+          787,
+          797
+        ]
+      ],
+      "method": "The project can name its default destinations. A submission may add, exclude or replace them. An automatic recipe follows available proofs and launches. The same card can offer several choices. An APK download alone does not launch an Android app."
+    },
+    "viewer": {
+      "name": "Open proof",
+      "kind": "human",
+      "links": [
+        [
+          "Selected frame",
+          "marks"
+        ]
+      ],
+      "refs": [
+        [
+          "client/line.tsx",
+          "TrialSection",
+          621,
+          632
+        ],
+        [
+          "client/live.tsx",
+          "LiveProof",
+          18,
+          39
+        ],
+        [
+          "server/core/downloads.ts",
+          "Downloads.compactPage",
+          230,
+          255
+        ],
+        [
+          "tools/live/pack-linux.py",
+          "asset arguments",
+          8,
+          25
+        ]
+      ],
+      "method": "The Line screen can open a live proof or display evidence. For a live scene, the viewer wraps the page in a sandbox. The compact editor has a separate saved draft. Pick a frame to annotate the result. The compact editor checks the revision, round and last feedback before saving a draft in server memory. For a Linux guest, the project supplies the emulator assets and system image to the offline packer."
+    },
+    "host": {
+      "name": "Launch on host",
+      "kind": "work",
+      "links": [
+        [
+          "Native capture",
+          "marks"
+        ]
+      ],
+      "refs": [
+        [
+          "server/core/line.ts",
+          "Line.launchLocked",
+          1290,
+          1322
+        ],
+        [
+          "server/core/native-marks.ts",
+          "launchOnHost",
+          38,
+          58
+        ]
+      ],
+      "method": "First-use setup has a separate identity for trial and accepted installs. A Qt trial that requests native marks must confirm its capture hook. Saved frames are tied to the revision and round."
+    },
+    "phone": {
+      "name": "Download APK",
+      "kind": "human",
+      "links": [
+        [
+          "Observations to owner",
+          "feedback"
+        ]
+      ],
+      "refs": [
+        [
+          "server/core/apk.ts",
+          "buildApk",
+          38,
+          59
+        ],
+        [
+          "server/core/line.ts",
+          "Line.pipeline",
+          409,
+          423
+        ],
+        [
+          "server/core/apk.ts",
+          "buildApk",
+          67,
+          77
+        ]
+      ],
+      "method": "The Android build needs an SDK and a signing key. The download link hands an APK to the device. Installation and consent remain with the device. The owner can send observations from the card."
+    },
+    "marks": {
+      "name": "Mark a frame",
+      "kind": "human",
+      "links": [
+        [
+          "Saved observation",
+          "feedback"
+        ]
+      ],
+      "refs": [
+        [
+          "client/line.tsx",
+          "CandidateCard",
+          799,
+          806
+        ],
+        [
+          "server/core/line.ts",
+          "Line.markup",
+          830,
+          864
+        ],
+        [
+          "server/core/line.ts",
+          "Line.markup",
+          745,
+          762
+        ],
+        [
+          "server/core/native-marks.ts",
+          "nativeCapture",
+          151,
+          160
+        ]
+      ],
+      "method": "A pin identifies a place in the captured result. The editor can attach drawings, comments and files. Archived native frames stay available for inspection. A saved mark can accompany the current card’s feedback."
+    }
+  }
+}

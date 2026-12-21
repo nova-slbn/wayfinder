@@ -1,0 +1,100 @@
+<!doctype html><meta charset="utf-8"><title>last note</title>
+<style>
+body{margin:0;color:var(--foreground,#eee);background:var(--background,#161821);font:16px/1.45 system-ui}
+main{max-width:780px;margin:auto;padding:12px clamp(12px,3vw,28px)}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+strong{font:normal 24px Georgia,serif;color:var(--foreground,#fff1dc)}output{font:18px ui-monospace,monospace}
+svg{display:block;width:100%;touch-action:pan-y;cursor:ew-resize}
+button{min-width:44px;min-height:44px;font:inherit;font-weight:600;background:none;color:var(--primary,#9fdace);border:none;cursor:pointer}
+button:focus-visible,svg:focus-visible{outline:none;font-weight:900;color:var(--foreground,#ffcca0)}
+svg:focus-visible .end{stroke:currentColor}
+button:hover,button:active{color:var(--foreground,#ffcca0)}
+path{fill:none;stroke:var(--muted-foreground,#ababc2);stroke-linecap:round;stroke-width:1.16}
+.end{stroke:var(--primary,#9fdace)}
+.playing{stroke:var(--foreground,#eee)}
+small{color:var(--muted-foreground,#ababc2)}
+</style>
+<main>
+<header><strong>last note</strong><output aria-live="polite"></output></header>
+<svg viewBox="0 0 500 190" role="slider" tabindex="0" aria-label="Last note offset in milliseconds" aria-valuemin="-200" aria-valuemax="200"></svg>
+<footer><button id="play">listen</button><button id="less">−10 ms</button><button id="reset">on beat</button><button id="more">+10 ms</button></footer>
+<small></small><div role="alert"></div>
+</main>
+<script>
+const fixed=false
+const $=s=>document.querySelector(s), stage=$('svg'), play=$('#play')
+let offset=fixed?120:Number(window.genui?.state)||0, audio, playing=[], tick, anchor
+const notes=[261.63,392,329.63,493.88]
+if(fixed){
+ stage.setAttribute('role','img');stage.setAttribute('aria-label','Four notes, last note 120 milliseconds late')
+ for(const a of ['tabindex','aria-valuemin','aria-valuemax'])stage.removeAttribute(a)
+ stage.style.cursor='default'
+ document.querySelectorAll('button:not(#play)').forEach(b=>b.remove())
+}
+function stop(){
+ cancelAnimationFrame(tick)
+ playing.forEach(n=>n.stop());playing=[]
+ stage.querySelectorAll('path').forEach(p=>p.classList.remove('playing'))
+ play.textContent='listen'
+}
+// The strokes travel with each onset. Never generate new grain during playback.
+const envelopes=notes.map((_,i)=>Array.from({length:50},(_,j)=>{
+ const d=j*.98,h=43*Math.exp(-.073*j)*(1-Math.exp(-j*.96))
+ const a=h*(1+.11*Math.sin(j*.65)+.09*Math.sin(j*2.42+i))
+ return 'M'+d.toFixed(2)+' '+(-a).toFixed(2)+'l'+(.52*Math.sin(j*2.1)).toFixed(2)+' '+(a+h).toFixed(2)
+}).join(''))
+function draw(value){
+ stop()
+ offset=Math.max(-200,Math.min(200,Math.round(value)))
+ $('output').textContent=offset?(offset>0?'+':'−')+Math.abs(offset)+' ms':'0 ms'
+ $('small').textContent=fixed?'fixed timing · 120 ms late':'drag the last note · arrow keys move 1 ms'
+ if(!fixed)stage.setAttribute('aria-valuenow',offset)
+ stage.innerHTML=notes.map((n,i)=>{
+  const x=12+i*120+(i===3?offset*.3:0), y=[140,87,114,48][i]
+  return '<path class="'+(i===3?'end':'')+'" transform="translate('+x+' '+y+')" d="'+envelopes[i]+'"/>'
+ }).join('')+(offset?'<line x1="372" x2="372.6" y1="7" y2="87" stroke="var(--primary,#9fdace)" opacity=".76"/>':'')
+ if(!fixed)window.genui?.remember(offset)
+}
+if(!fixed){
+ $('#less').onclick=()=>draw(offset-10)
+ $('#more').onclick=()=>draw(offset+10)
+ $('#reset').onclick=()=>draw(0)
+ stage.onkeydown=e=>{
+  const v={ArrowLeft:offset-1,ArrowRight:offset+1,ArrowDown:offset-1,ArrowUp:offset+1,Home:-200,End:200}[e.key]
+  if(v!==undefined){e.preventDefault();draw(v)}
+ }
+ stage.onpointerdown=e=>{if(!e.isPrimary)return;stage.setPointerCapture(e.pointerId);anchor=[e.clientX,offset]}
+ stage.onpointermove=e=>{if(anchor&&e.isPrimary)draw(anchor[1]+(e.clientX-anchor[0])*500/stage.clientWidth/.3)}
+ stage.onpointercancel=()=>{if(anchor)draw(anchor[1]);anchor=null}
+ stage.onpointerup=()=>anchor=null
+}
+play.onclick=async()=>{
+ if(playing.length){stop();return}
+ try{
+ audio??=new AudioContext()
+ await audio.resume()
+ if(playing.length||document.hidden)return
+ const start=audio.currentTime+.04
+ const times=notes.map((freq,i)=>{
+  const at=start+i*.4+(i===3?offset/1000:0)
+  const osc=audio.createOscillator(),amp=audio.createGain()
+  osc.frequency.value=freq
+  amp.gain.setValueAtTime(0,at);amp.gain.linearRampToValueAtTime(.09,at+.008)
+  amp.gain.exponentialRampToValueAtTime(.0001,at+.49)
+  osc.connect(amp).connect(audio.destination);osc.start(at);osc.stop(at+.5);playing.push(osc)
+  return at
+ })
+ $('div').textContent=''
+ play.textContent='stop'
+ function paint(){
+  const t=audio.currentTime
+  if(t>=times[3]+.5){stop();return}
+  stage.querySelectorAll('path').forEach((p,i)=>p.classList.toggle('playing',t>=times[i]&&t<times[i]+.18))
+  tick=requestAnimationFrame(paint)
+ }
+ paint()
+ }catch{stop();$('div').innerText='Things left as they were\nThe timing is unchanged. I could not start audio.\nChoose listen to try again.\nwayfinder-sound'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+draw(offset)
+</script>

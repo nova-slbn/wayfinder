@@ -1,0 +1,66 @@
+{
+  "role": "main",
+  "background": "#000000",
+  "colors": {
+    "main": "#363D4A",
+    "branch": "#32760A",
+    "handoff": "#1C2026",
+    "retry": "#1C2026",
+    "work": "#64EC14",
+    "decision": "#1363EC",
+    "human": "#7A7BB3",
+    "name": "#DDD9E2",
+    "caption": "#ACA9B3",
+    "district": "#ACA9B3"
+  },
+  "references": [
+    {
+      "role": "decision",
+      "background": "#000000",
+      "colors": {
+        "main": "#525D70",
+        "branch": "#9BB9CA",
+        "handoff": "#F0C6D5",
+        "retry": "#C8A0EE",
+        "work": "#697B90",
+        "decision": "#1363EC",
+        "human": "#FF6D99",
+        "name": "#DDD9E2",
+        "caption": "#ACA9B3",
+        "district": "#ACA9B3"
+      }
+    },
+    {
+      "role": "branch",
+      "background": "#000000",
+      "colors": {
+        "main": "#525D70",
+        "branch": "#B7D011",
+        "handoff": "#F0C6D5",
+        "retry": "#C8A0EE",
+        "work": "#697B90",
+        "decision": "#1363EC",
+        "human": "#FF6D99",
+        "name": "#DDD9E2",
+        "caption": "#ACA9B3",
+        "district": "#ACA9B3"
+      }
+    },
+    {
+      "role": "main",
+      "background": "#000000",
+      "colors": {
+        "main": "#363D4A",
+        "branch": "#32760A",
+        "handoff": "#1C2026",
+        "retry": "#1C2026",
+        "work": "#64EC14",
+        "decision": "#1363EC",
+        "human": "#7A7BB3",
+        "name": "#DDD9E2",
+        "caption": "#ACA9B3",
+        "district": "#ACA9B3"
+      }
+    }
+  ]
+}

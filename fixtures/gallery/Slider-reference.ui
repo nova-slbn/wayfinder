@@ -1,0 +1,3 @@
+$hours = 6
+Row([Metric("Listening time", $hours + " h"), Metric("Change", ($hours - 6) + " h")], minWidth: 128)
+Slider($hours, 1, 12, 0.5, label: "Hours", reference: 6)

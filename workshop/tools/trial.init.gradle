@@ -1,0 +1,13 @@
+// Put into the fresh Gradle home of every phone build (server/core/apk.ts), so a project's own
+// build needs no change: the release build becomes a trial package that installs beside the real
+// app, and comes out unsigned for the line to sign with the trial key.
+allprojects {
+    plugins.withId("com.android.application") {
+        extensions.getByName("androidComponents").finalizeDsl { android ->
+            def release = android.buildTypes.getByName("release")
+            release.applicationIdSuffix = (release.applicationIdSuffix ?: "") + ".trial"
+            release.versionNameSuffix = (release.versionNameSuffix ?: "") + "-trial"
+            release.signingConfig = null
+        }
+    }
+}

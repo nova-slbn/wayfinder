@@ -1,0 +1,197 @@
+{
+  "re-wind": {
+    "name": "re:wind",
+    "project": "~/entire/re-wind",
+    "run": "extract",
+    "source": [
+      "tools/re-wind"
+    ],
+    "build": {
+      "base": true,
+      "layout": {
+        "usr/share/re-wind": "tools/re-wind",
+        "re-wind.desktop": "tools/re-wind/packaging/re-wind.desktop",
+        "re-wind.svg": "tools/re-wind/packaging/re-wind.svg"
+      },
+      "drop": [
+        "usr/share/trace",
+        "trace.desktop",
+        "trace.svg"
+      ],
+      "links": {
+        ".DirIcon": "re-wind.svg"
+      },
+      "apprun": "tools/re-wind/packaging/AppRun",
+      "hooks": [
+        [
+          "sh",
+          "usr/share/re-wind/native/build.sh"
+        ]
+      ],
+      "test": [
+        "--self-test"
+      ]
+    }
+  },
+  "form": {
+    "project": "~/entire/form",
+    "run": "extract",
+    "source": [
+      "form_app",
+      "qml",
+      "tools",
+      "tests"
+    ],
+    "build": {
+      "base": true,
+      "layout": {
+        "form.desktop": "tools/form.desktop",
+        "form.svg": "form_app/form.svg",
+        "usr/share/form/form_app": "form_app",
+        "usr/share/form/qml": "qml",
+        "usr/share/form/tools": "tools",
+        "usr/share/form/tests": "tests",
+        "usr/share/form/docs": "docs",
+        "usr/share/form/README.md": "README.md"
+      },
+      "links": {
+        ".DirIcon": "form.svg"
+      },
+      "apprun": "tools/AppRun",
+      "pinned": [
+        "requirements.txt"
+      ],
+      "test": [
+        "--self-test"
+      ]
+    }
+  },
+  "sketch": {
+    "project": "~/entire/sketch",
+    "run": "unpack",
+    "source": [
+      "."
+    ],
+    "build": {
+      "runtime": "python-qt",
+      "layout": {
+        "app": "."
+      },
+      "entry": "app/main.py",
+      "unset": [
+        "QT_PLUGIN_PATH"
+      ],
+      "test": [
+        "--self-test"
+      ]
+    }
+  },
+  "re-prise": {
+    "name": "re:prise",
+    "project": "~/entire/re-prise",
+    "run": "unpack",
+    "source": [
+      "desktop",
+      "mobile/web",
+      "packaging"
+    ],
+    "note": "a re:prise window that is already open keeps the old build until it closes; the analysis engines travel inside the build",
+    "build": {
+      "base": true,
+      "layout": {
+        "desktop": "desktop",
+        "mobile/web": "mobile/web",
+        "re-prise.svg": "desktop/re-prise.svg"
+      },
+      "links": {
+        ".DirIcon": "re-prise.svg"
+      },
+      "apprun": "packaging/AppRun",
+      "pinned": [
+        "tools/encounters/analysis-locks/transkun.txt",
+        "tools/encounters/analysis-locks/homr.txt",
+        "tools/encounters/analysis-resources.json",
+        "tools/encounters/bundle-engines.sh",
+        "packaging/full-build.sh"
+      ],
+      "test": [
+        "--self-test",
+        "--require-engines"
+      ]
+    }
+  },
+  "bespoke": {
+    "run": "unpack",
+    "source": [
+      "desktop",
+      "bespoke",
+      "web",
+      "requirements.txt",
+      "scripts/bundle-service.sh"
+    ],
+    "build": {
+      "runtime": "python-qt",
+      "layout": {
+        "desktop": "desktop",
+        "bespoke": "bespoke",
+        "web": "web",
+        "requirements.txt": "requirements.txt",
+        "scripts/bundle-service.sh": "scripts/bundle-service.sh"
+      },
+      "entry": "desktop/app.py",
+      "icon": "web/icons/icon-192.png",
+      "unset": [
+        "QT_PLUGIN_PATH"
+      ],
+      "test": [
+        "--self-test"
+      ],
+      "hooks": [
+        [
+          "sh",
+          "scripts/bundle-service.sh"
+        ]
+      ]
+    },
+    "project": "~/entire/bespoke",
+    "branch": "main"
+  },
+  "vinylseek": {
+    "source": [
+      "src/vinylseek",
+      "tools/native_trial.py",
+      "tools/sleeve-audio"
+    ],
+    "build": {
+      "runtime": "python-qt",
+      "layout": {
+        "app/vinylseek": "src/vinylseek",
+        "app/native_trial.py": "tools/native_trial.py",
+        "app/sleeve-audio": "tools/sleeve-audio"
+      },
+      "entry": "app/native_trial.py",
+      "title": "vinylseek",
+      "icon": "src/vinylseek/data/petaluma/mark.svg",
+      "hooks": [
+        [
+          "runtime/bin/python3",
+          "-m",
+          "pip",
+          "install",
+          "--disable-pip-version-check",
+          "--no-deps",
+          "--only-binary=:all:",
+          "--target",
+          "app",
+          "mutagen==1.47.0"
+        ]
+      ],
+      "compression": "gzip",
+      "test": [
+        "--smoke-test"
+      ]
+    },
+    "project": "~/entire/vinylseek",
+    "branch": "main"
+  }
+}

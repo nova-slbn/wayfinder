@@ -1,0 +1,26 @@
+{
+  "python": {
+    "python": "3.14.7",
+    "packages": [],
+    "system": [],
+    "imports": ["ssl", "sqlite3", "zoneinfo", "http.server"]
+  },
+  "python-qt": {
+    "python": "3.14.7",
+    "packages": ["pyside6==6.12.0", "pillow==13.0.0"],
+    "system": [
+      "dbus",
+      "_dbus_bindings.*.so",
+      "_dbus_glib_bindings.*.so",
+      "gi",
+      "libvirt.py",
+      "libvirt_qemu.py",
+      "libvirtmod.*.so",
+      "libvirtmod_qemu.*.so"
+    ],
+    "imports": [
+      "ssl", "sqlite3", "PySide6.QtWidgets", "PySide6.QtWebEngineWidgets", "PySide6.QtDBus", "PySide6.QtTest",
+      "PIL.Image", "dbus.service", "dbus.mainloop.glib", "gi.repository.GLib", "libvirt", "libvirt_qemu"
+    ]
+  }
+}

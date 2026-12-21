@@ -1,0 +1,53 @@
+{
+  "id": "sleight",
+  "title": "sleight · changing the output",
+  "scope": "Windows process capture. Source inspection and a fake watcher test. Physical audio remains unobserved.",
+  "revision": "4c89f0305d1ac85de0c222536b458ab0dde943d7",
+  "stations": {
+    "switch": {
+      "role": "decision",
+      "label": "Change output",
+      "question": "A capture is still opening as the speakers change. Will the old request ever finish?",
+      "method": "Stopping the previous watcher leaves its requests without a reply. Rebinding clears the pending set before opening the replacement device.",
+      "sources": [
+        {
+          "path": "src/sleight/windows_tap.py",
+          "symbol": "Tap.rebind",
+          "span": "860-873"
+        }
+      ]
+    },
+    "scan": {
+      "role": "work",
+      "label": "Look for players",
+      "question": "Can the same process be requested again?",
+      "method": "A pending process is skipped. After the set is cleared, a process that still meets the other conditions can be requested again.",
+      "gap": "Eligibility does not establish that the replacement device opened or that audio was heard.",
+      "sources": [
+        {
+          "path": "src/sleight/windows_tap.py",
+          "symbol": "watcher.request",
+          "span": "958-965"
+        }
+      ]
+    },
+    "check": {
+      "role": "work",
+      "label": "Check the reset",
+      "method": "The regression test starts with two pending processes. It checks that the set is empty and the old watcher stopped once. It never opens real hardware.",
+      "sources": [
+        {
+          "path": "tests/test_windows_tap.py",
+          "symbol": "test_an_output_switch_forgets_captures_the_old_watcher_was_opening",
+          "span": "590-600",
+          "test": true
+        }
+      ]
+    }
+  },
+  "routes": [
+    ["switch", "scan", "main", "replacement opens"],
+    ["switch", "check", "branch", "inspect the test"]
+  ],
+  "positions": { "switch": [0, 0], "scan": [0, 1.5], "check": [1, 2.3] }
+}

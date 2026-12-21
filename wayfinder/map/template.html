@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>wayfinder</title>
+<style>
+:root{color-scheme:dark;/*palette*/}
+*{box-sizing:border-box;scrollbar-width:none}
+body{margin:0;background:var(--ground);color:var(--name);font:16px/1.48 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:0 8px}
+button,a{color:inherit;font:inherit;cursor:pointer}
+button{background:none;border:0;text-align:left;padding:0;min-height:46px}
+button.stop:hover,.stop:focus-visible{text-decoration:underline;text-underline-offset:4px;color:white}
+button:not(.stop):hover,a:hover{color:#ffcca0}
+:focus-visible{outline:none;color:white;font-weight:800}
+#trace[aria-pressed=true]{color:#9ae2d3;font-weight:700}
+nav,.key{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;padding:0 12px}
+nav{padding-block:12px;justify-content:space-between}
+nav a{display:grid;place-items:center;min-height:44px;text-decoration:none;font-size:14px}
+
+.key,.caption,small,.where{color:var(--caption);font-size:13px}
+.key{padding-bottom:12px;gap:6px 12px}
+.key span{display:flex;gap:6px;align-items:center}
+.key i{scale:.74}
+.key svg{width:26px;height:16px;pointer-events:none}
+#map{position:relative;isolation:isolate}
+#lines{position:absolute;inset:0;width:100%;height:100%}
+.rail,.inner,.hit,.clear{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.clear{stroke:var(--ground);stroke-width:11}
+.rail{stroke:var(--main);stroke-width:5}
+.branch{stroke:var(--branch);opacity:.62;stroke-width:2.5}
+.handoff{stroke:var(--handoff);opacity:.74;stroke-width:4.8}
+.inner{stroke:var(--ground);stroke-width:1.8}
+.retry{stroke:var(--retry);opacity:.92;stroke-width:2.5}
+.hit{stroke:transparent;stroke-width:24;pointer-events:stroke;cursor:pointer}
+g:hover .rail,g:focus-visible .rail,.trace .rail{opacity:1;stroke:var(--name)}
+.stop,.caption{position:absolute;transform:translateY(-50%);text-wrap:balance;line-height:1.24}
+.stop{display:flex;align-items:center;font-size:15px;font-weight:500;scroll-margin-block:90px}
+.stop:focus-visible{outline:none}
+.stop:focus-visible i{outline:2px solid white;outline-offset:4px}
+i{display:block;flex:none;width:16px;height:16px;border-radius:50%;border:3px solid var(--work);background:var(--ground)}
+.stop i{margin:0 10px 0 15px}
+.stop span{max-width:145px;overflow-wrap:anywhere}
+.human{border-radius:1px;border-color:var(--human)}
+.decision{border-radius:0;border-color:var(--decision);transform:rotate(45deg) scale(.85)}
+.caption{pointer-events:none}
+nav,.where{color:var(--district)}
+dialog{background:#fff1dc;color:#272638;width:min(610px,100%);max-width:100%;max-height:100dvh;height:100dvh;margin:0 0 0 auto;padding:0 clamp(18px,4vw,38px) 28px;border:0;overscroll-behavior:contain;overflow-wrap:anywhere}
+dialog::backdrop{background:rgb(9 17 30/.5)}
+dialog :is(small,.where,#trail button,.return){color:#575266}
+dialog :is(button,a,#question button){color:#175860;text-decoration:none}
+dialog :is(button:not(.stop),a):is(:hover,:focus-visible),dialog pre:focus-visible{color:#803344}
+dialog :focus-visible{font-weight:800}
+@media(min-width:950px){
+  main{width:48%;max-width:620px;margin-left:max(0px,calc(50% - 610px))}
+  main>.key{position:fixed;top:80px;left:52%;display:grid;grid-template-columns:repeat(2,minmax(105px,1fr));gap:18px 36px;font-size:15px}
+  main>.key span{gap:12px}
+  main>.key i{scale:1;margin-inline:5px}
+  body:has(dialog[open]) .key{visibility:hidden}
+  dialog{width:50%;margin-right:max(0px,calc(50% - 610px))}
+  dialog::backdrop{background:transparent}
+  body:has(dialog[open]) .stop:not([aria-current]){color:var(--caption)}
+  .stop[aria-current]{color:#ffcca0;font-weight:750}
+}
+body:has(dialog[open]){overflow:hidden}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:14px;position:sticky;top:0;background:#fff1dc;padding:7px 0;z-index:1}
+h1{font:normal 1.75rem/1.18 Georgia,serif;color:#653943;margin:14px 0}
+p{margin:12px 0 18px}
+#source,#back{font-weight:600}
+aside{display:flex;flex-direction:column;align-items:start;margin-top:25px}
+aside button{padding:6px 0}
+aside small{margin-right:1em}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;font-size:14px;padding:12px 0;margin:0 0 20px;tab-size:2}
+section a{display:block;padding-top:6px}
+#example{margin:24px 0 12px}
+#example input{accent-color:var(--human);width:100%;height:44px;margin:0}
+#example output{display:block;font-variant-numeric:tabular-nums}
+#example b{display:flex;gap:4px 16px;margin-top:6px;font-size:20px;font-weight:550}
+#example b span{flex:1}
+#record{margin:16px 12px;overflow-wrap:anywhere}
+#record b{display:block;font-size:20px}
+#record small{display:block;margin-top:6px}
+section small{display:block;overflow-wrap:anywhere}
+#trail{padding:0 12px}
+#trail button,.return{color:var(--district);font-size:14px}
+#trail button+button:before{content:" / ";padding:0 5px}
+#question p{font-size:18px;line-height:1.5;margin-bottom:6px}
+</style>
+<main>
+  <header id="record" hidden></header>
+  <nav aria-label="jump to a station">
+    <a href="#jump-start">try the delivery route</a><a href="#jump-chat">start in conversation</a>
+    <button id="trace" aria-pressed="false">trace paths</button>
+  </nav>
+  <div class="key" aria-label="map key"></div>
+  <div id="map" aria-label="paths through wayfinder"><svg id="lines" aria-hidden="true"></svg></div>
+</main>
+<dialog aria-labelledby="name">
+  <div id="bar"><button id="back">back to map</button><span class="where"></span></div>
+  <div id="trail"></div><h1 id="name"></h1>
+  <div id="body"></div>
+</dialog>
+<script>
+const dataset = /*content*/;
+const {positions, routes, stations, captions} = dataset;
+const $ = s => document.querySelector(s);
+const map = $('#map'), dialog = $('dialog'), body = $('#body');
+function el(tag, parent, label, className) {
+  const node = document.createElement(tag);
+  if (label) node.textContent = label;
+  if (className) node.className = className;
+  parent.append(node);
+  return node;
+}
+if(dataset.title) {
+  document.title=dataset.title;
+  const record=$('#record');
+  record.hidden=!!dataset.embedded;
+  el('b',record,dataset.title);
+  el('small',record,dataset.scope);
+  el('small',record,[dataset.revision.slice(0,12),dataset.freshness+' at open',dataset.candidate && dataset.candidate+' · round '+dataset.round].filter(Boolean).join(' · '));
+  map.setAttribute('aria-label',dataset.title);
+  const [first,second]=document.querySelectorAll('nav a');
+  const begin=Object.keys(positions)[0];
+  first.textContent='first station';
+  first.href='#'+begin;
+  first.onclick=e=>{e.preventDefault();go(begin)};
+  if(!stations.chat)second.remove();
+}
+function rail(d, role) {
+  const path = cls => '<path class="'+cls+'" d="'+d+'"/>';
+  return (role==='main'||role==='handoff'?path('clear'):'') + path('rail '+role) + (role==='handoff' ? path('inner') : '') + path('hit');
+}
+for (const [role, label] of Object.entries({human:'you',decision:'choice',work:'system',main:'usual',branch:'alternate',handoff:'handoff',retry:'return'})) {
+  const item = el('span',$('.key'));
+  if (['human','decision','work'].includes(role)) el('i',item,'',role);
+  else item.innerHTML='<svg aria-hidden="true">'+rail('M3 8H23',role)+'</svg>';
+  item.append(label);
+}
+$('#trace').onclick = e => e.target.setAttribute('aria-pressed',document.body.classList.toggle('trace'));
+const buttons = {};
+for (const key of Object.keys(positions)) {
+  const {role,label}=stations[key], btn=buttons[key]=el('button',map,'','stop');
+  btn.id='jump-'+key;
+  btn.setAttribute('aria-label', label+' · '+role);
+  btn.setAttribute('aria-haspopup','dialog');
+  el('i',btn,'',role);
+  el('span',btn,label);
+  btn.onclick=()=>go(key);
+}
+const labels=captions.map(([, ,text])=>el('div',map,text,'caption'));
+function layout() {
+  const w=map.clientWidth, half=w/2, inset=Math.min(half*.19,41), off=Math.min(half*.2,44);
+  const unit=w<360 ? 126 : 108;
+  const point=key=>{
+    const [column,row,shift]=positions[key];
+    return [inset+column*half+(shift?off:0), 46+row*unit];
+  };
+  map.style.height=(Math.max(...Object.keys(positions).map(key=>point(key)[1]))+62)+'px';
+  function place(elem,key,dy,isButton) {
+    const [x,y]=point(key);
+    const left=x+(isButton?-23:18);
+    Object.assign(elem.style,{left:left+'px',top:y+dy*unit+'px',
+      width:((positions[key][0]+1)*half-left-(positions[key][0]===0?inset*.12:2))+'px'});
+  }
+  for(const [key,button] of Object.entries(buttons)) place(button,key,0,true);
+  captions.forEach(([key,dy],i)=>place(labels[i],key,dy,false));
+  const order={retry:0,main:1,handoff:1,branch:2};
+  $('#lines').innerHTML=[...routes].sort((a,b)=>order[a[2]]-order[b[2]]).map(([a,b,type])=>{
+    const [x,y]=point(a),[u,v]=point(b);
+    const bend=Math.min(96,(v-y)*.53);
+    let d='M'+x+' '+y+' C'+x+' '+(y+bend)+' '+u+' '+(v-bend)+' '+u+' '+v;
+    if(type==='retry'){
+      const left=u-inset*.79;
+      if(x===u) {
+        d='M'+x+' '+y+' Q'+left+' '+y+' '+left+' '+(y-28)+' V'+(v+28)+' Q'+left+' '+v+' '+u+' '+v;
+      } else d='M'+x+' '+y+' Q'+x+' '+(y+37)+' '+(left+18)+' '+(y+37)+
+        ' Q'+left+' '+(y+37)+' '+left+' '+y+' V'+(v+36)+' Q'+left+' '+v+' '+u+' '+v;
+    }
+    return '<g data-to="'+b+'">'+rail(d,type)+'</g>';
+  }).join('');
+}
+new ResizeObserver(layout).observe(map);
+layout();
+$('#lines').onclick=e=>{const g=e.target.closest('g');if(g)go(g.dataset.to)};
+let active,sourceMode=false;
+let trail=[];
+function remember(hash){
+  try{ history.replaceState(null,'',hash) } catch {}
+}
+function signal(key,mode){
+  if(dataset.embedded)parent.postMessage({type:'wayfinder.selection',key,mode},'*');
+}
+function go(key,source=false) {
+  if(!Object.hasOwn(stations,key))return;
+  const {label,role,method,sources}=stations[key];
+  const returning=sourceMode && !source && active===key;
+  buttons[active]?.removeAttribute('aria-current');
+  active=key;
+  buttons[key].setAttribute('aria-current','step');
+  sourceMode=source;
+  const suffix=source?'/source':'';
+  remember('#'+key+suffix);
+  signal(key,source?'source':'method');
+  const crumbs=$('#trail');
+  crumbs.replaceChildren();
+  if(!source) {
+    if(trail.includes(key))trail=trail.slice(0,trail.indexOf(key));
+    for(const stop of trail.slice(-3)){
+      const button=el('button',crumbs,stations[stop].label);
+      button.onclick=()=>go(stop);
+    }
+    trail.push(key);
+  }
+  $('#back').textContent=source?'back to station':'back to map';
+  $('.where').textContent=source?'source':({work:'system',decision:'choice',human:'you'})[role];
+  $('#name').textContent=label;
+  body.replaceChildren();
+  if(source){
+    sources.forEach(({repository,revision,path,symbol,span,text,test,permalink},i)=>{
+      const section=el('section',body);
+      el('small',section,(test?'test · ':'')+repository+' · '+revision);
+      const link=el('a',section,path+' · '+symbol+' · '+span);
+      link.href='#'+key+'/source/'+i;
+      if(permalink)el('small',section,permalink);
+      const pre=el('pre',section,text);
+      pre.tabIndex=0;
+      pre.setAttribute('aria-label',symbol+' source');
+    });
+  } else {
+    const {question,gap}=stations[key];
+    const explanation=el('div',body);
+    if(question){
+      explanation.id='question';
+      el('p',explanation,question);
+      const reveal=el('button',explanation,'show explanation');
+      reveal.onclick=()=>{
+        explanation.replaceChildren();
+        el('p',explanation,method);
+        signal(key,'revealed');
+        $('#source').focus({preventScroll:true});
+      };
+    }else el('p',explanation,method);
+    if(gap)el('small',body,gap);
+    const more=el('button',body,'view source');
+    more.id='source';
+    more.onclick=()=>go(key,true);
+    const paths=el('aside',body);
+    for(const [from,to,,condition] of routes) {
+      if(from!==key)continue;
+      const next=el('button',paths);
+      el('small',next,condition);
+      next.append(stations[to].label);
+      next.onclick=()=>go(to);
+    }
+  }
+  if(!source)for(const [from,to,,condition] of routes){
+    if(to!==key)continue;
+    const prev=el('button',body,'← '+stations[from].label+' · '+condition,'return');
+    prev.onclick=()=>go(from);
+  }
+  if(!dialog.open)dialog.showModal();
+  if (innerWidth>=950) buttons[key].scrollIntoView({block:"nearest"});
+  dialog.scrollTop=0;
+  $(returning?'#source':'#back').focus({preventScroll:true});
+}
+function leave() {
+  if (sourceMode) return go(active);
+  dialog.close();
+  buttons[active].removeAttribute("aria-current");
+  remember('#jump-'+active);
+  trail=[];
+  const btn=buttons[active];
+  btn.focus({preventScroll:true});
+  const pos=btn.getBoundingClientRect();
+  if(pos.y<0 || pos.bottom>innerHeight)btn.scrollIntoView({block:'center'});
+}
+dialog.oncancel=e=>{e.preventDefault();leave()};
+$('#back').onclick=leave;
+function navigate() {
+  const [key,mode,index]=location.hash.slice(1).split('/');
+  if(!Object.hasOwn(stations,key))return;
+  go(key,mode==='source');
+  if(mode==='source' && /^\d+$/.test(index)){
+    const link=body.querySelectorAll('section a')[+index];
+    if(link){
+      remember(link.hash);
+      dialog.scrollTop=link.offsetTop-$('#bar').offsetHeight;
+      link.focus({preventScroll:true});
+    }
+  }
+}
+window.onhashchange=navigate;
+if(dataset.resume)go(dataset.resume.key,dataset.resume.mode==="source");else navigate();
+</script>
+</html>

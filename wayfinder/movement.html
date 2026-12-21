@@ -1,0 +1,115 @@
+<style>
+html:not(:has(#trial)){background:var(--background,#101319);color:var(--foreground,#fff1dc)}
+body{color:var(--foreground,#fff1dc)}
+body>svg,body>nav,body>section,body>small{max-width:780px;margin-inline:auto;display:block}
+body>nav,body>section,nav,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+section{justify-content:space-between}
+button{color:var(--primary,#9ae2d3);background:none;border:none;font:inherit;min-height:44px;min-width:44px;cursor:pointer}
+button[aria-pressed=true]{font-weight:bold;color:var(--foreground,#fff1dc)}
+button:focus-visible{outline:none;color:var(--foreground,#ffcca0);font-weight:900}
+#trace{width:100%;min-height:74px;touch-action:pan-y;cursor:ew-resize}
+#trace:focus-visible{outline:none;color:var(--primary,#9ae2d3)}
+#readout{font-variant-numeric:tabular-nums}
+small{color:var(--muted-foreground,#c5d4d9)}
+</style>
+<section><button id="direct">straight</button><button id="turn">double back</button><button id="record">show mine</button></section>
+<svg id="trace" role="slider" tabindex="0" aria-label="Time through the movement" aria-valuemin="0" viewBox="0 0 480 100"></svg>
+<section><button id="replay">replay</button><span id="readout"></span><button id="end">end</button></section>
+<small id="hint">Drag along the path or use the arrow keys.</small>
+<script>
+// Only this example knows what the values mean. No clicks or screen coordinates leave it.
+{
+ const by=id=>document.getElementById(id)
+ const trace=by('trace'), hint=by('hint'), record=by('record'), replay=by('replay')
+ const paths={direct:[[0,0],[900,2]],turn:[[0,0],[450,3],[900,2]]}
+ const saved=window.genui?.state
+ const valid=a=>Array.isArray(a)&&a.length>=2&&a.length<=120&&a.every((row,i)=>
+   Array.isArray(row)&&row.length===2&&Number.isInteger(row[0])&&row[0]<=5000&&
+   (i===0?row[0]===0:row[0]>a[i-1][0])&&Number.isFinite(row[1])&&row[1]>=0&&row[1]<=4)
+ let path=valid(saved?.path)?saved.path:paths.turn
+ let duration,time,raf,take,armed=false,drag
+ const xAt=t=>12+456*t/duration, yAt=v=>86-18*v
+ function seek(t){
+   time=Math.max(0,Math.min(duration,Math.round(t)))
+   const j=path.findIndex(([ms])=>ms>=time)
+   const [b,v]=path[j], [a,u]=path[Math.max(0,j-1)]
+   show(a===b?v:u+(v-u)*(time-a)/(b-a))
+   const dot=trace.querySelector('circle')
+   dot.setAttribute('cx',xAt(time));dot.setAttribute('cy',yAt(p))
+   const label=time+' ms · '+names[Math.round(p)]
+   trace.setAttribute('aria-valuenow',time)
+   trace.setAttribute('aria-valuetext',label)
+   by('readout').textContent=label
+ }
+ function stop(){
+   cancelAnimationFrame(raf);raf=0;replay.textContent='replay'
+ }
+ function finish(){
+   armed=false;take=null;record.textContent='show mine'
+   hint.textContent='Drag along the path or use the arrow keys.'
+ }
+ function use(points){
+   stop();finish();path=points;duration=points.at(-1)[0]
+   trace.setAttribute('aria-valuemax',duration)
+   for(const id in paths)by(id).setAttribute('aria-pressed',JSON.stringify(paths[id])===JSON.stringify(path))
+   trace.innerHTML='<polyline fill="none" stroke="currentColor" stroke-width="3" points="'+path.map(([t,v])=>xAt(t)+','+yAt(v)).join(' ')+'"/><circle r="8" fill="var(--primary)"/>'
+   seek(duration)
+   window.genui?.remember({path})
+ }
+ function cancel(){stop();finish();seek(time)}
+ for(const id in paths)by(id).onclick=()=>use(paths[id])
+ by('end').onclick=()=>{cancel();seek(duration)}
+ replay.onclick=()=>{
+   if(raf){stop();return}
+   cancel()
+   if(time===duration)seek(0)
+   const start=performance.now()-time
+   function frame(now){
+     seek(now-start)
+     if(time===duration)stop()
+     else raf=requestAnimationFrame(frame)
+   }
+   raf=requestAnimationFrame(frame)
+ }
+ trace.onkeydown=e=>{
+   const t={ArrowLeft:time-25,ArrowRight:time+25,Home:0,End:duration}[e.key]
+   if(t!==undefined){e.preventDefault();cancel();seek(t)}
+ }
+ function scrub(e){
+   const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(trace.getScreenCTM().inverse())
+   seek((point.x-12)*duration/456)
+ }
+ trace.onpointerdown=e=>{if(!e.isPrimary)return;cancel();drag=time;trace.setPointerCapture(e.pointerId);scrub(e)}
+ trace.onpointermove=e=>{if(drag!=null&&e.isPrimary)scrub(e)}
+ trace.onpointerup=e=>{if(e.isPrimary)drag=null}
+ trace.onpointercancel=()=>{if(drag!=null)seek(drag);drag=null}
+ record.onclick=()=>{
+   if(armed){cancel();return}
+   stop();armed=true;record.textContent='cancel'
+   hint.textContent='Drag the sleeves once, up to five seconds. Release to keep the path.'
+ }
+ stage.onpointerdown=e=>{
+   if(!e.isPrimary||!armed||take)return
+   stage.setPointerCapture(e.pointerId)
+   take={x:e.clientX,p,t:e.timeStamp,width:stage.clientWidth,points:[[0,p]]}
+ }
+ function sample(e,last){
+   if(!take||!e.isPrimary)return
+   const t=Math.max(1,Math.round(e.timeStamp-take.t))
+   if(t>5000){cancel();return}
+   const v=take.p+(take.x-e.clientX)*480/take.width/spread
+   show(last?Math.round(v):v)
+   const points=take.points
+   if(last&&points.at(-1)[0]===t)points.pop()
+   if(last||t-points.at(-1)[0]>=43)points.push([t,+p.toFixed(3)])
+   if(last)use(points)
+ }
+ stage.onpointermove=e=>sample(e,false)
+ stage.onpointerup=e=>sample(e,true)
+ stage.onpointercancel=cancel
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')cancel()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
+ document.querySelector('nav').hidden=true;document.querySelector('nav').style.display='none'
+ use(path)
+}
+</script>

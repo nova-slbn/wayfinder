@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>assembly line · project map</title>
+<style>
+:root{color-scheme:dark;/*PALETTE*/}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--name);font:16px/1.45 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:12px}
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}.toolbar select,dialog button{font:inherit;color:#c8cbea;background:none;border:0;padding:0;min-height:44px;cursor:pointer}.legend{display:flex;flex-wrap:wrap;gap:3px 12px;color:var(--caption);font-size:12px}.legend span{white-space:nowrap}.legend i{display:inline-block;vertical-align:middle;margin-right:4px}.key-mark,.mark{width:16px;height:16px;background:var(--ground);border:3px solid var(--work);border-radius:50%}.decision .mark,.key-mark.decision{border-color:var(--decision);border-radius:0;transform:rotate(45deg) scale(.84)}.human .mark,.key-mark.human{border-color:var(--human);border-radius:0}.legend .line{width:22px;height:0;border-top:4px solid var(--main)}.legend .branch{border:0;border-top:2px solid var(--branch)}.legend .handoff{border:0;border-top:6px double var(--handoff)}.legend .retry{border:0;border-top:3px solid var(--retry)}
+#map{position:relative;isolation:isolate}svg,.labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.rail{fill:none;stroke-linecap:round;stroke-linejoin:round}.main{stroke:var(--main);stroke-width:5}.branch{stroke:var(--branch);stroke-width:2.5}.handoff{stroke:var(--handoff);stroke-width:6}.inner{stroke:var(--ground);stroke-width:2}.retry{stroke:var(--retry);stroke-width:3}.hit{stroke:transparent;stroke-width:24;fill:none;pointer-events:stroke}
+/* Leave the broad pointer target transparent and the gap in a handoff unlit. */
+.railway:hover .rail:not(.inner){filter:brightness(1.8)}
+.station{position:absolute;transform:translate(-23px,-23px);width:46px;height:46px;border:0;background:none;color:var(--name);font:inherit;display:grid;place-items:center;cursor:pointer}.station .name{position:absolute;left:38px;width:max-content;max-width:162px;line-height:1.17;text-align:left;font-size:15px;font-weight:550}.labels span{position:absolute;color:var(--caption);font-size:13px;line-height:1.1}.district{font:12px system-ui;color:var(--district);margin:18px 0 0;text-transform:uppercase;letter-spacing:.1em}
+:focus-visible{outline:2px solid var(--name);outline-offset:4px}.station:focus-visible .name,.station:hover .name{text-decoration:underline}.station:focus-visible{z-index:1;outline:none}.station:focus-visible .mark{outline:2px solid var(--name);outline-offset:4px}dialog{width:min(710px,94vw);max-height:85dvh;overflow:auto;background:var(--ground);border:0;color:var(--name);padding:0 4px}dialog::backdrop{background:var(--ground)}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}h2{margin:0;font:normal 27px Georgia}dialog a{color:#c8cbea;overflow-wrap:anywhere}dialog nav{display:grid}dialog nav a,#excerpt a{display:flex;align-items:center;min-height:44px}
+dialog a{text-decoration:none}dialog a:hover,dialog button:hover,.toolbar select:hover{color:var(--work)}
+dialog button:focus-visible,.toolbar select:focus-visible,dialog a:focus-visible{outline:none;color:var(--work);font-weight:700}
+#method{margin:8px 0}#excerpt p{margin:4px 0}#source{font-weight:650}#close{min-width:44px}
+.toolbar option{background:var(--ground);color:var(--name)}summary{cursor:pointer}pre{overflow:auto;margin:0 0 1em;padding:0;font:13px/1.5 monospace}small{overflow-wrap:anywhere}[hidden]{display:none}
+@media(max-width:600px){main{padding:8px}.station .name{font-size:13px;max-width:min(105px,30vw);left:37px}.labels span{font-size:11px}.toolbar{gap:7px}.district{margin-top:12px}}
+</style>
+<main><div class="toolbar"><select aria-label="Choose a route"></select><div class="legend">
+<span><i class="key-mark"></i>Work</span><span><i class="key-mark decision"></i>Decision</span><span><i class="key-mark human"></i>Human action</span>
+<span><i class="line"></i>Main</span><span><i class="line branch"></i>Branch</span><span><i class="line handoff"></i>Handoff</span><span><i class="line retry"></i>Return</span>
+</div></div><p class="district"></p><div id="map"></div></main>
+<dialog aria-labelledby="title"><div class="bar"><h2 id="title"></h2><button id="close" autofocus>Close</button></div><p id="method"></p><button id="source" aria-expanded="false" aria-controls="excerpt">Inspect code</button><div id="excerpt" hidden></div><nav aria-label="Continue on this route"></nav></dialog>
+<script>
+const data=/*DATA*/;
+const {views,labels}=data.layout;
+const get=s=>document.querySelector(s);
+const map=get('#map'),dialog=get('dialog'),select=get('select');
+function el(tag,parent,text){const item=document.createElement(tag);parent.append(item);if(text)item.textContent=text;return item}
+function vector(tag,parent,attributes){
+  const element=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [name,value] of Object.entries(attributes))element.setAttribute(name,value);
+  parent.append(element);return element;
+}
+// The slbn railway renderer rounds the corners of authored waypoints.
+function railPath(start,end,bends){
+  const [x,y]=start,[tx,ty]=end;
+  if(!bends?.length){
+    const mid=(y+ty)/2;
+    return 'M'+start+' C'+[x,mid]+' '+[tx,mid]+' '+end;
+  }
+  const points=[start,...bends,end];
+  let path='M'+start;
+  for(let i=1;i<points.length-1;i++){
+    const [cx,cy]=points[i];
+    const approach=neighbor=>{
+      const dx=neighbor[0]-cx,dy=neighbor[1]-cy;
+      const length=Math.hypot(dx,dy);
+      const fraction=length?Math.min(.45,32/length):0;
+      return [cx+dx*fraction,cy+dy*fraction];
+    };
+    path+=' L'+approach(points[i-1])+' Q'+points[i]+' '+approach(points[i+1]);
+  }
+  return path+' L'+end;
+}
+for(const [i,view] of views.entries())el('option',select,view.title).value=i;
+let origin='',drawnWidth=0;
+function draw(){
+  const view=views[select.selectedIndex],width=map.clientWidth;
+  const focused=map.contains(document.activeElement)?document.activeElement.id:null;
+  drawnWidth=width;
+  const point=([x,y])=>[x/780*width,y];
+  map.replaceChildren();map.style.height=view.height+'px';
+  const svg=vector('svg',map,{viewBox:'0 0 '+width+' '+view.height,'aria-hidden':'true'});
+  const captions=el('div',map);captions.className='labels';
+  get('.district').textContent=['Review and trial','Project and author','Owner and repository host','Proof, host and device'][select.selectedIndex];
+  for(const [from,to,role,bends] of view.edges){
+    const d=railPath(point(view.stations[from]),point(view.stations[to]),bends?.map(point));
+    const group=vector('a',svg,{class:'railway',href:'#'+to,tabindex:-1});
+    vector('title',group,{}).textContent=data.nodes[from].links.find(link=>link[1]===to)[0]+' → '+labels[to];
+    vector('path',group,{d,class:'rail '+role});
+    if(role==='handoff')vector('path',group,{d,class:'rail inner'});
+    vector('path',group,{d,class:'hit'});
+    group.onclick=e=>{e.preventDefault();navigate(to)};
+  }
+  function place(item,x,y){item.style.left=x/780*100+'%';item.style.top=y+'px'}
+  for(const [x,y,text] of view.captions)place(el('span',captions,text),x,y);
+  for(const [key,[x,y]] of Object.entries(view.stations)){
+    const button=el('button',map);button.id=key;button.className='station '+data.nodes[key].kind;
+    button.setAttribute('aria-haspopup','dialog');
+    el('i',button).className='mark';el('span',button,labels[key]).className='name';
+    if(view.leftLabels?.includes(key)){
+      const name=button.querySelector('.name');name.style.left='auto';name.style.right='39px';
+      name.style.maxWidth='min(120px,16vw)';name.style.textAlign='right';
+    }
+    if(view.offsets?.[key])button.querySelector('.name').style.translate='0 '+view.offsets[key]+'px';
+    place(button,x,y);button.onclick=()=>inspect(key);
+  }
+  if(focused)document.getElementById(focused)?.focus({preventScroll:true});
+}
+function showCode(open){
+  get('#excerpt').hidden=!open;get('nav').hidden=open;
+  get('#source').setAttribute('aria-expanded',String(open));
+  get('#source').textContent=open?'Back to method':'Inspect code';
+}
+function inspect(key){
+  const node=data.nodes[key];origin=key;
+  get('#title').textContent=node.name;get('#method').textContent=node.method;
+  const links=get('nav');links.replaceChildren();
+  for(const [why,to] of node.links){
+    const link=el('a',links,key==='trial'?why:why+' → '+labels[to]);link.href='#'+to;
+    link.onclick=e=>{e.preventDefault();dialog.close();navigate(to)};
+  }
+  const excerpt=get('#excerpt');excerpt.replaceChildren();
+  for(const [index,ref] of node.excerpts.entries()){
+    const link=el('a',el('p',excerpt),ref.path+' · '+ref.symbol+' · L'+ref.start+'–'+ref.end);
+    link.href='#source/'+key+'/'+index;link.id='reference-'+index;
+    link.onclick=event=>{
+      if(location.protocol==='about:'){event.preventDefault();link.scrollIntoView({block:'start'})}
+    };
+    const pre=el('pre',excerpt);pre.tabIndex=0;el('code',pre,ref.code);
+  }
+  el('small',excerpt,'assembly · '+data.revision);
+  showCode(false);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+}
+function reveal(key){
+  if(!data.nodes[key])return;
+  if(!views[select.selectedIndex].stations[key]){
+    select.selectedIndex=views.findIndex(v=>v.stations[key]);draw();
+  }
+  const station=document.getElementById(key);
+  station.scrollIntoView({block:'center'});station.focus({preventScroll:true});
+}
+function navigate(key){
+  if(location.hash!=='#'+key && location.protocol!=='about:')history.pushState(null,'','#'+key);
+  reveal(key);
+}
+function restore(){
+  const [part,key,index]=location.hash.slice(1).split('/');
+  if(part==='source' && data.nodes[key]?.excerpts[index]){
+    if(!dialog.open)reveal(key);
+    inspect(key);showCode(true);document.getElementById('reference-'+index).focus();return;
+  }
+  if(dialog.open)dialog.close();reveal(part);
+}
+select.onchange=()=>{draw();navigate(Object.keys(views[select.selectedIndex].stations)[0])};
+get('#source').onclick=()=>{
+  const open=get('#excerpt').hidden;
+  showCode(open);
+  if(open)get('#source').scrollIntoView({block:'start'});
+  else dialog.scrollTop=0;
+};
+get('#close').onclick=()=>dialog.close();
+dialog.onclose=()=>{
+  if(location.hash.startsWith('#source/') && location.protocol!=='about:')history.replaceState(null,'','#'+origin);
+  if(document.activeElement===document.body)document.getElementById(origin)?.focus({preventScroll:true});
+};
+addEventListener('hashchange',restore);
+draw();if(location.hash)restore();
+new ResizeObserver(()=>{if(drawnWidth!==map.clientWidth)draw()}).observe(map);
+</script></html>
