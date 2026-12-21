@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# hw-run [--heavy] [--timeout SECONDS] -- COMMAND ARGS
+# Runs a check inside homurawork.slice with private disk scratch and a timeout.
+# --heavy also takes the shared heavy lock. Exit 75 = deferred (busy lock or low resources), not a product failure.
+set -euo pipefail
+ROOT=$HOME/.cache/homura-scratch/gate
+LOCK=$HOME/.cache/homura-scratch/dec21-guard/heavy.lock
+heavy=0; t=90
+while [[ ${1:-} != -- ]]; do
+  case ${1:-} in
+    --heavy) heavy=1 ;;
+    --timeout) t=$2; shift ;;
+    *) echo "hw-run: bad argument '${1:-}'" >&2; exit 64 ;;
+  esac
+  shift
+done
+shift
+[[ $# -gt 0 ]] || { echo "hw-run: no command" >&2; exit 64; }
+mkdir -p -m 700 "$ROOT" "$(dirname "$LOCK")"
+avail=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)
+free=$(df -BG --output=avail "$ROOT" | tail -1 | tr -dc 0-9)
+if (( avail < 8 || free < 20 )); then
+  echo "hw-run: deferred (RAM ${avail}G available, disk ${free}G free)" >&2
+  exit 75
+fi
+S=$(mktemp -d "$ROOT/XXXXXXXX")
+trap 'rm -rf -- "$S"' EXIT
+export TMPDIR=$S TMP=$S TEMP=$S HW_SCRATCH=$S
+lock=()
+(( heavy )) && lock=(flock -n -E 75 "$LOCK")
+systemd-run --user --scope --quiet --slice=homurawork.slice -- "${lock[@]}" timeout -k 5s "${t}s" "$@"
