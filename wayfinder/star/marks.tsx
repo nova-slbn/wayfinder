@@ -5,7 +5,8 @@ import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Image, Text, View } from "react-native";
 import { useComposers, useRpc, type PluginAgentPanelProps, type PluginScreenProps } from "@getpaseo/plugin/client";
 import { TextInput } from "@getpaseo/plugin/client/ui";
-import { markFile, markFilePicker, captureHost, playCapture, screenPicture, type RecordingType } from "../../client/web";
+import { formats } from "../evidence/attachments";
+import { pickOriginals, markFile, markFilePicker, captureHost, playCapture, screenPicture, type RecordingType } from "../../client/web";
 import type { Destination, Intent, Media } from "../evidence/contract";
 import { evidenceRpc } from "../evidence/rpc";
 import { INTENTS, LIMITS, WARNINGS, areaOf, context, fits, full, late, persist, picture, pinOf, recipient, record as request, remember, restore, room, saved as read, summary, written, type Area, type Draft, type Pin, type Saved, type Warning } from "./marks-draft";
@@ -95,13 +96,50 @@ function Mark({ agentId, subject, project, privateOnly, draftKey, memory, recipi
   const pictures = usePictures();
   const screen = screenPicture();
   const pick = markFilePicker();
+  async function originals(pasted?:File[]) {
+    if (!pick || locked || draw) return;
+    if (full(files)) return fail("limit");
+    const id=++active.current;
+    setRecord("waiting");
+    try {
+      const batch=await pickOriginals(LIMITS.files-files.length,room(files),pasted);
+      if(id!==active.current) return;
+      if(!batch) return fail("limit");
+      if(batch.length) { fail(undefined); attach([...files,...batch]); }
+    } catch {
+      if(id===active.current) fail("file");
+    } finally {
+      if(id===active.current) setRecord(undefined);
+    }
+  }
+  // File clipboard events belong only to the active, editable slip. Never
+  // read the clipboard in the background or intercept an ordinary text paste.
+  useEffect(() => {
+    if (!pick || !open || review || draw || busy || record || saved || typeof document==="undefined") return;
+    const paste=(event:ClipboardEvent)=>{
+      const target=event.target as HTMLElement | null;
+      if (event.defaultPrevented || !target?.closest?.('[data-testid="wayfinder-slip-mark"]')) return;
+      const data=event.clipboardData;
+      if (!data) return;
+      const batch=Array.from(data.files);
+      if(!batch.length) for(const item of Array.from(data.items)) {
+        if(item.kind==="file") { const f=item.getAsFile(); if(f) batch.push(f); }
+      }
+      if(!batch.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void originals(batch);
+    };
+    document.addEventListener("paste",paste,true);
+    return ()=>document.removeEventListener("paste",paste,true);
+  },[open,review,draw,busy,record,saved,files]);
   async function chooseFile() {
     if (!pick || locked || draw) return;
     if (full(files)) return fail("limit");
     const id = ++active.current;
     setRecord("waiting");
     try {
-      const file = await pick("image/png,image/jpeg,image/webp,video/webm,video/mp4");
+      const file = await pick("image/png,image/jpeg,image/webp,image/bmp,image/avif,image/gif,video/webm,video/mp4");
       if (!file || id !== active.current) return;
       const media = await markFile(file, room(files));
       if (id !== active.current) return;
@@ -353,12 +391,12 @@ function Mark({ agentId, subject, project, privateOnly, draftKey, memory, recipi
             {review ? (
               <Text selectable style={{ ...input, paddingVertical: 8 }}>{words}</Text>
             ) : (
-              <TextInput multiline accessibilityLabel="Wayfinder mark" value={text} onChangeText={write} maxLength={LIMITS.text} placeholder="What happened?" placeholderTextColor={L.quiet} style={{ ...input, minHeight: 70 }} />
+              <TextInput multiline accessibilityLabel="Wayfinder mark" value={text} onChangeText={write} maxLength={LIMITS.text} placeholder="What happened? Paste a picture or file." placeholderTextColor={L.quiet} style={{ ...input, minHeight: 70 }} />
             )}
             {files.map((file, i) => (
               <View key={i}>
-                {file.type === "image/png" ? <Image accessibilityLabel="Drawing" source={{ uri: "data:image/png;base64," + file.base64 }} style={{ height: 100, width: "100%", resizeMode: "contain" }} /> : playCapture(file.type, file.base64)}
-                {!review && <Verb label={"remove " + file.type.split("/")[0]} disabled={locked} onPress={() => attach(files.filter((_, k) => k !== i))} />}
+                {["image/png","image/jpeg","image/webp","image/gif","image/bmp","image/avif"].includes(file.type) ? <Image accessibilityLabel="Drawing" source={{ uri: "data:" + file.type + ";base64," + file.base64 }} style={{ height: 100, width: "100%", resizeMode: "contain" }} /> : /^(audio|video)\//.test(file.type) ? playCapture(file.type, file.base64) : <Text selectable style={fact}>{formats[file.type].toUpperCase()} · {Math.ceil(file.base64.length * .75 / 1024)} KiB</Text>}
+                {!review && <Verb label={"remove " + (file.type.startsWith("application/") ? formats[file.type] : file.type.split("/")[0])} disabled={locked} onPress={() => attach(files.filter((_, k) => k !== i))} />}
               </View>
             ))}
             {error && <Notice message={WARNINGS[error]} />}
@@ -376,6 +414,7 @@ function Mark({ agentId, subject, project, privateOnly, draftKey, memory, recipi
                 <>
                   {drawable && pictures.map(({ name, take }, i) => <Verb key={i} label={direct ? "draw" : "draw · " + name} onPress={() => void annotate(take)} />)}
                   {drawable && screen && <Verb label={pictures.length ? "draw on screen" : "draw"} onPress={() => void annotate()} />}
+                  {!draw && pick && <Verb label="attach files" onPress={() => void originals()} />}
                   {!draw && pick && <Verb label="use a file" onPress={() => void chooseFile()} />}
                   {!draw && host?.voice && <Verb label="speak" onPress={() => void capture("voice")} />}
                   {!draw && host?.screen && <Verb label="record screen" onPress={() => void capture("screen")} />}

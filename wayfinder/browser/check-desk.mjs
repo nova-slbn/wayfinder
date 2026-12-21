@@ -74,6 +74,24 @@ export async function checkDesk({home, paseo, listen, pkg}) {
         await page.keyboard.press("Escape");
         await id("star-settings-sheet").waitFor({state:"detached"});
         await shot("workshop");
+        // Standalone Qt supplies its own theme. The mock Paseo host can hide
+        // a missing one, leaving every sketch blank in the actual desk.
+        await page.keyboard.press("Escape");
+        await phase(0);
+        await id("star-point-sketches").click();
+        await page.locator('iframe[data-testid="wayfinder-star-sketch"]').first().waitFor();
+        const verb = name => page.getByRole("button",{name,exact:true});
+        for (let i=0; i<3 && !(await verb("draw").isVisible()); i++) {
+          const more = page.getByRole("button",{name:/^more, /});
+          if (!await more.isVisible()) break;
+          await more.click();
+        }
+        await verb("draw").click();
+        const dialog = page.getByRole("dialog",{name:"drawing"});
+        await dialog.locator("canvas[data-ready=true]").waitFor();
+        await dialog.getByRole("button",{name:"cancel drawing"}).click();
+        await verb("attach files").waitFor();
+        await verb("close mark").click();
       }
       await page.keyboard.press("Escape");
       await phase(0);

@@ -1,3 +1,4 @@
+import { formats, validBytes, journalFile } from "./attachments";
 import { z } from "zod";
 import { createHash, randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
@@ -517,17 +518,8 @@ export class Atlas {
           await mkdir(dir, { recursive: true, mode: 0o700 });
           for (const { type, base64 } of op.media) {
             const bytes = Buffer.from(base64, "base64");
-            const ext = type.split("/")[1];
-            const magic =
-              ext === "png"
-                ? "89504e470d0a1a0a"
-                : ext === "webm"
-                  ? "1a45dfa3"
-                  : "4f676753";
-            const valid =
-              ext === "mp4"
-                ? bytes.toString("ascii", 4, 8) === "ftyp"
-                : bytes.subarray(0, magic.length / 2).toString("hex") === magic;
+            const ext = formats[type];
+            const valid = validBytes(type, bytes);
             if (!valid || bytes.toString("base64") !== base64)
               throw Error("invalid mark");
             const path = join(dir, uid + "-" + (files.length + 1) + "." + ext);
@@ -560,9 +552,7 @@ export class Atlas {
     if (op.id === "daily") {
       const mediaDir = join(this.folder(op.id), "media");
       for (const name of (await names(mediaDir)).sort()) {
-        const match = /^([a-f0-9-]{36})-[1-8]\.(?:png|webm|mp4|ogg)$/.exec(
-          name,
-        );
+        const match = journalFile(name);
         if (match)
           byId.set(match[1], [
             ...(byId.get(match[1]) ?? []),

@@ -1,3 +1,5 @@
+import { format, validBytes, pickerTypes } from "../wayfinder/evidence/attachments";
+import type { Media } from "../wayfinder/evidence/contract";
 import React from "react";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Platform } from "react-native";
@@ -493,6 +495,31 @@ export function markFilePicker() {
   });
 }
 
+/** Preserve originals in a single batch, or leave the draft as it was. */
+export async function pickOriginals(slots:number, limit:number, pasted?:File[]):Promise<Media[] | undefined> {
+  const files=pasted ?? await new Promise<File[]>((resolve)=>{
+    const input=document.createElement("input");
+    input.type="file"; input.accept=pickerTypes; input.multiple=true;
+    input.onchange=()=>resolve(Array.from(input.files ?? []));
+    input.oncancel=()=>resolve([]);
+    input.click();
+  });
+  if(files.length>slots || files.reduce((n,f)=>n+3*Math.ceil(f.size/3),0)>limit) return;
+  const out: Media[]=[];
+  for(const file of files){
+    const type=format(file.name,file.type);
+    if(!type || !validBytes(type,new Uint8Array(await file.arrayBuffer()))) throw Error("file");
+    const base64=await new Promise<string>((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+      reader.onerror=reader.onabort=()=>reject(Error("read"));
+      reader.readAsDataURL(file);
+    });
+    out.push({type,base64});
+  }
+  return out;
+}
+
 export async function markFile(file: File, limit: number) {
   if (!file.size) throw Error();
   if (file.type === "video/webm" || file.type === "video/mp4") {
@@ -508,7 +535,7 @@ export async function markFile(file: File, limit: number) {
     });
     return {type:file.type,base64} as const;
   }
-  if (!["image/png","image/jpeg","image/webp"].includes(file.type)) throw Error();
+  if (!["image/png","image/jpeg","image/webp","image/bmp","image/avif","image/gif"].includes(file.type)) throw Error();
   if (file.size > 24 * 1024 * 1024) return;
   const image = await createImageBitmap(file);
   try {

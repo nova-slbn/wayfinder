@@ -1,3 +1,4 @@
+import { formats } from "../evidence/attachments";
 // A mark: what happened, with its drawings and takes, before it is saved.
 // Saving in the journal, adding to the conversation draft and sending to a
 // trial's agent are three outcomes; this module keeps them apart.
@@ -15,7 +16,7 @@ export const WARNINGS = {
   unknown: "I couldn’t confirm delivery.\nCheck the agent conversation and the receipt in workshop before sending anything else.\nWF-MARK-RECEIPT",
   unsent: "I saved the mark without sending it.\nThe workshop could not confirm the trial or recipient. Open the current trial in workshop.\nWF-MARK-UNSENT",
   screen: "A screen I couldn’t see\nI received no usable picture or recording. The mark is unchanged.\nChoose a screenshot or clip with ‘use a file’.\nWF-MARK-SCREEN",
-  file: "A file I couldn’t open\nI left the mark unchanged.\nUse a file in PNG, JPEG, WebP, WebM or MP4 format.\nWF-MARK-FILE",
+  file: "A file I couldn’t open\nI left the mark unchanged.\nAttach text, a document, an image, audio, WebM or MP4. Check the file format.\nWF-MARK-FILE",
   picture: "I left the drawing out.\nI couldn't capture this view. Try again after it loads, or record the screen instead.\nWF-MARK-PICTURE",
   capture: "I left the recording out.\nI couldn’t read a complete take within the space left in this mark. Check capture permissions or try a shorter take.\nWF-CAPTURE",
   limit: "I left that attachment out.\nA mark holds up to eight files and 6 MiB in all. Remove one or try a smaller take.\nWF-MARK-SIZE",
@@ -30,7 +31,7 @@ export const full = (files: Media[]) => files.length >= LIMITS.files || bytes(fi
 export const fits = (files: Media[], file: Media) => !(bytes(files) + file.base64.length * 0.75 > LIMITS.media || files.length >= LIMITS.files);
 export const room = (files: Media[]) => LIMITS.media - bytes(files);
 /** The words of the mark, or the kinds of its attachments when there are none. */
-export const summary = (d: Pick<Draft, "text" | "files">) => d.text.trim() || d.files.map((f) => f.type.split("/")[0]).join(" · ");
+export const summary = (d: Pick<Draft, "text" | "files">) => d.text.trim() || d.files.map((f) => f.type.startsWith("application/") ? formats[f.type] : f.type.split("/")[0]).join(" · ");
 export const context = (subject: string, agentId?: string) => [subject, agentId && "conversation " + agentId].filter(Boolean).join(" · ").slice(0, LIMITS.context);
 /** A picture from a view is kept only as a whole PNG of a size a mark can hold. */
 export const picture = (data: unknown): data is string => typeof data === "string" && data.length < LIMITS.picture && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(data);

@@ -1,3 +1,4 @@
+import { formats, type Format } from "./attachments";
 import { z } from "zod";
 
 export const key = z
@@ -17,14 +18,7 @@ export const entry = z
 export const maxMedia = 6 * 1024 * 1024;
 const media = z
   .object({
-    type: z.enum([
-      "image/png",
-      "audio/webm",
-      "video/webm",
-      "audio/mp4",
-      "video/mp4",
-      "audio/ogg",
-    ]),
+    type: z.enum(Object.keys(formats) as [Format,...Format[]]),
     base64: z
       .string()
       .min(4)
