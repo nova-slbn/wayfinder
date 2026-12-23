@@ -249,5 +249,14 @@ export function finish(g:G,w:number,h:number,s:Scene){
   }
   g.restore();
  }
- paper(g,w,h);
+ // The fibres belong to the paper. They are laid on a copy of what is painted,
+ // kept only where that copy is painted, and put back, so nothing lands on the
+ // clear desk outside the star.
+ const laid=document.createElement('canvas');
+ laid.width=g.canvas.width;laid.height=g.canvas.height;
+ const c=laid.getContext('2d')!;
+ c.drawImage(g.canvas,0,0);
+ c.setTransform(g.getTransform());paper(c,w,h);c.setTransform(1,0,0,1,0,0);
+ c.globalCompositeOperation='destination-in';c.drawImage(g.canvas,0,0);
+ g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.drawImage(laid,0,0);g.restore();
 }

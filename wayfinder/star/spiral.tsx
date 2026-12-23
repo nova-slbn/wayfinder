@@ -1,7 +1,7 @@
 import {surgeStrip} from "./charge.mts";
 import {paintPointStock} from "./diagonals.mts";
 import {charge as ribbon, foldSpiral, orientMark} from "./maker.mts";
-import {finish,ground} from "./stock";
+import {finish} from "./stock";
 import {figure} from "./figures";
 import {useLayoutEffect, useRef} from "react";
 import {POINTS, type XY, type Scene, ease} from "./geometry";
@@ -29,7 +29,8 @@ export function Spiral({scene,width,height}:{scene:Scene;width:number;height:num
   }
   // During the break the torn faces cover the whole background.
   const covered=!scene.quiet && scene.drive>=.055 && scene.drive<=.715;
-  if(!covered)ground(g,width,height);
+  // Nothing is painted outside the paper: the desk shows the desktop through
+  // the window wherever the star is not. Only the break covers the background.
   paint(g,scene,width,height);
   if(!covered || scene.drive<.115)finish(g,width,height,scene);
   g.restore();
@@ -138,14 +139,7 @@ function chargePaper(g:CanvasRenderingContext2D,s:Scene,w:number,h:number){
   const stock=()=>{
    g.globalAlpha=1-spread;
    paintPointStock(g,tip,m,[a,u,tip,m,O],[O,m,tip,v,b],[a,u,tip,v,b,O]);
-   // A short reverse fold tucks the wide end of each point into the
-   // joint. Its edge grows out of the valley between adjacent tips.
-   const knee=mix(b,m,.35);
-   const tuck=mix(knee,O,.41);
-   const fold=mix(b,O,.45);
-   face(wash(b,O,'#5a71961f','#627fa76a'), b,tuck,O);
-   face(wash(b,O,'#0a132700','#53689474'), b,O,mix(a,O,.54));
-   face(wash(b,O,'#9eafd637','#94a6ce00'), b,mix(fold,tuck,.06),O);
+   // No translucent lining between a point and the joint: only the paper shows.
    g.globalAlpha=1;
   };
   if(t<.37){stock();return}
