@@ -45,7 +45,8 @@ before(() => {
   writeFileSync(join(bin, "entire"), `#!/bin/sh
 echo "$*" >> ${log}
 case "$1 $2" in
-  "repo view") if [ "$3" = /et/trial/hello ]; then echo '{"placements":[{"role":"primary","cloneUrl":"${bare}"}]}'; else echo "repo $3 not found"; fi ;;
+  # With several logins the real CLI names the context it used before its answer.
+  "repo view") if [ "$3" = /et/trial/hello ]; then echo "Using context 'trial@us.auth.entire.io'."; echo '{"placements":[{"role":"primary","cloneUrl":"${bare}"}]}'; else echo "repo $3 not found"; fi ;;
   "enable --agent") mkdir -p .entire .claude && echo '{"enabled":true}' > .entire/settings.json && echo '{}' > .claude/settings.json ;;
   "agent add") mkdir -p .codex && cp ${root}/earlier/.codex/hooks.json .codex/hooks.json ;;
   "api --to") if [ "$4" = -X ]; then cat > ${root}/gate-body.json; touch ${root}/gate-on; echo '{"gate":{"id":"G1","enabled":true,"config":{"min_reviewers":1,"allow_self_approval":true}}}';

@@ -1,6 +1,23 @@
 // Run a local command and keep the end of what it printed.
 import { spawn } from "node:child_process";
 
+/**
+ * The JSON a command printed, when it also printed notices. Output and errors
+ * arrive mixed together, and a CLI with several logins says which one it used
+ * before its answer. Text outside the outermost JSON value is ignored.
+ */
+export function printed<T>(out: string): T | undefined {
+  const first = out.search(/[[{]/);
+  if (first < 0) return undefined;
+  const end = out[first] === "[" ? out.lastIndexOf("]") : out.lastIndexOf("}");
+  if (end < first) return undefined;
+  try {
+    return JSON.parse(out.slice(first, end + 1)) as T;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface RunResult {
   code: number;
   out: string;

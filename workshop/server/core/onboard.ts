@@ -12,7 +12,7 @@ import { recipeAt } from "./deck.ts";
 import { detectBuild, detectChecks } from "./detect.ts";
 import type { Config } from "./config.ts";
 import { CONFIG_FILE, CONFIG_FILES, findProjectFile, githubRepository, readProject, readProjectFileAt, type ProjectConfig } from "./project.ts";
-import { git, gitOut, run, tail } from "./run.ts";
+import { git, gitOut, printed, run, tail } from "./run.ts";
 
 export interface Step {
   label: string;
@@ -358,12 +358,9 @@ export class Onboard {
     let label = "Repository on Entire";
     const cloneUrl = async (): Promise<string | null> => {
       const shown = await entire(["repo", "view", target.path, "--json"]);
-      try {
-        const repo = JSON.parse(shown.out) as { placements?: { role?: string; cloneUrl?: string }[] };
-        return (repo.placements ?? []).find((place) => place.role === "primary")?.cloneUrl ?? repo.placements?.[0]?.cloneUrl ?? null;
-      } catch {
-        return null;
-      }
+      // With more than one login the CLI names the context it used before the JSON.
+      const repo = printed<{ placements?: { role?: string; cloneUrl?: string }[] }>(shown.out);
+      return (repo?.placements ?? []).find((place) => place.role === "primary")?.cloneUrl ?? repo?.placements?.[0]?.cloneUrl ?? null;
     };
     let url = await cloneUrl();
     if (url) {
@@ -553,7 +550,7 @@ export class Onboard {
     const listed = await run("paseo", ["project", "ls", "--json"], { timeoutMs: 60000 });
     let known = false;
     try {
-      known = (JSON.parse(listed.out) as { path?: string }[]).some((entry) => entry.path === clone);
+      known = (printed<{ path?: string }[]>(listed.out) ?? []).some((entry) => entry.path === clone);
     } catch {
       known = false;
     }
@@ -627,7 +624,7 @@ export class Onboard {
         const read = await entire(["api", "--to", "cell", gates], clone, 60000);
         let gate: { id?: string; enabled?: boolean; config?: { min_reviewers?: number; allow_self_approval?: boolean } } | undefined;
         try {
-          gate = (JSON.parse(read.out) as { gates?: (typeof gate & { gateKey?: string })[] }).gates?.find((entry) => entry?.gateKey === "approvals");
+          gate = (printed<{ gates?: (typeof gate & { gateKey?: string })[] }>(read.out))?.gates?.find((entry) => entry?.gateKey === "approvals");
         } catch {
           gate = undefined;
         }
@@ -640,7 +637,7 @@ export class Onboard {
           const set = await run("entire", ["api", "--to", "cell", "-X", "PATCH", `${gates}/${gate.id}`, "--input", "-"], { cwd: clone, timeoutMs: 60000, input: body });
           let now: typeof gate | undefined;
           try {
-            now = (JSON.parse(set.out) as { gate?: typeof gate }).gate;
+            now = printed<{ gate?: typeof gate }>(set.out)?.gate;
           } catch {
             now = undefined;
           }

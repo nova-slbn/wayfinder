@@ -1,4 +1,4 @@
-import { run } from "./run.ts";
+import { printed, run } from "./run.ts";
 
 interface Ref {
   ref: string;
@@ -26,7 +26,7 @@ async function api<T>(cwd: string, args: string[], payload?: object): Promise<T 
     cwd, timeoutMs: 20000, keep: 400000, input: payload ? JSON.stringify(payload) : undefined,
   });
   if (result.code !== 0) return;
-  try { return JSON.parse(result.out) as T; } catch { return; }
+  return printed<T>(result.out);
 }
 
 function matches(pull: Pull, change: GitHubChange): boolean {

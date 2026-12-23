@@ -1,13 +1,13 @@
 // Who reviews a candidate. The project may name a reviewer, then the owner's config by the author's provider;
 // without either, a provider Paseo reports as available, another family than the author's when there is one.
-import { run } from "./run.ts";
+import { printed, run } from "./run.ts";
 
 /** Provider ids Paseo can start now, in its own order. */
 export async function availableProviders(): Promise<string[]> {
   const listed = await run("paseo", ["provider", "ls", "--json"], { timeoutMs: 20000 });
   if (listed.code !== 0) return [];
   try {
-    return (JSON.parse(listed.out) as { provider?: string; status?: string; enabled?: string }[])
+    return (printed<{ provider?: string; status?: string; enabled?: string }[]>(listed.out) ?? [])
       .filter((entry) => entry.provider && entry.status === "available" && !/^disabled$/i.test(entry.enabled ?? ""))
       .map((entry) => entry.provider!);
   } catch {
