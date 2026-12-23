@@ -89,8 +89,11 @@ export function scene(width: number, height: number, open: Open, settings = fals
     const left = open.filter((p) => SIDE[p] === "left"),
       right = open.filter((p) => SIDE[p] === "right");
     if (narrow) {
+      // The floor is the thing under review, so it takes what its width asks
+      // for. The open leaves share what is left, each keeping room for a few rows.
       const w = width - 32,
-        h = Math.max(72,Math.round(Math.min(w * 0.62, height*.36, height-394)));
+        spare = height - 118 - 60 - 54 - open.length * 116,
+        h = Math.max(72,Math.round(Math.min(w * 0.62, Math.max(height*.36, spare))));
       work = { x: 16, y: 118, w, h };
       V = [
         [work.x + w + 10, work.y - 64],
