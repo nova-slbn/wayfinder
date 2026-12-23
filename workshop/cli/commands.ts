@@ -12,7 +12,7 @@ import { spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ensureDirs, loadConfig } from "../server/core/config.ts";
+import { ensureDirs, loadConfig, type Config } from "../server/core/config.ts";
 import { availableProviders } from "../server/core/reviewer.ts";
 import { parseMark, trialFromArgs, type Mark } from "../server/core/trial.ts";
 import { Deck } from "../server/core/deck.ts";
@@ -24,9 +24,9 @@ import { actionsFor, Line, stageLabel, type Agents } from "../server/core/line.t
 import { run } from "../server/core/run.ts";
 import { candidateIdentity, Store } from "../server/core/store.ts";
 
-const USAGE = `assembly: the owner's delivery line (same candidates as the Line screen in Paseo)
+const USAGE = `assembly: the workshop (same trials as in Paseo)
 
-  assembly submit --title "..." --summary "..."   hand the committed work in this worktree to the line (for agents)
+  assembly submit --title "..." --summary "..."   hand the committed work in this worktree to the workshop (for agents)
       [--native-marks qt|none] [--surface inside|auto] [--form run|device|host|data|looks|words|evidence]
       [--item "what to try => what should happen" [--proof FILE] [--before FILE]]...  [--with PROJECT:BRANCH]...
       [--worktree PATH] [--after CANDIDATE-ID] [--agent ID]
@@ -41,14 +41,14 @@ const USAGE = `assembly: the owner's delivery line (same candidates as the Line 
   feedback --intent change|observe|understand|experiment
   assembly feedback ID "what should change"       send the owner's feedback to its agent
       [--mark N=works|fails[:note]]...             mark the card's things to try by number
-  assembly retry ID | assembly rebuild ID         run the line, or only the build, again on the same commit
+  assembly retry ID | assembly rebuild ID         retry the full submission, or only the build, again on the same commit
   assembly check                                  settle open candidates, then list work no candidate covers
   assembly launch ID                              start a candidate's build on this machine's desktop
   assembly status                                 check limits, Entire login, deck check, phone builds, free space
-  assembly test-preview [--worktree PATH]          build and test the committed project trial in the assembly viewer
-  assembly onboard LINK [--destinations assembly,host,android] [--inside] [--preview FILE] [--check "command"] [--copy-to-entire PROJECT]       put a repository on the line from its entire.com or github.com link;
+  assembly test-preview [--worktree PATH]          build and test the committed trial for this world in the workshop viewer
+  assembly onboard LINK [--destinations assembly,host,android] [--inside] [--preview FILE] [--check "command"] [--copy-to-entire PROJECT]       add a world to the workshop from its entire.com or github.com link;
                                                   the test command is found in the repository when not given
-  assembly projects                               the repositories set up so far and what is left for the owner
+  assembly projects                               the worlds set up so far and what is left for the owner
 
 An agent must not run accept, reject or onboard on its own; they are the owner's.`;
 
@@ -130,6 +130,11 @@ function makeLine(withDownloads: boolean): Line {
   lines.push(made);
   return made;
 }
+export function browserLine(profile: Config, records: Store): Line {
+  config = profile;
+  store = records;
+  return newLine(false);
+}
 function newLine(withDownloads: boolean): Line {
   // The plugin, when it is running, owns the download port; a second listener here would only fail.
   const downloads = withDownloads ? new Downloads(config.data, config.downloads.host, config.downloads.port, config) : null;
@@ -202,7 +207,7 @@ async function main(args: string[]): Promise<number> {
   Use --last-feedback= when show reports an empty lastFeedback.
   wayfinder feedback-recover ID TOKEN delivered|unsent   record an observed outcome
   Add --json before a command for the protocol-1 response.
-  Existing assembly records and assembly.json keep their names.
+  Existing assembly records and assembly.json keep their names alongside workshop.json.
 ` : "";
     const usage = (executable === "wayfinder" ? USAGE.replaceAll(/\bassembly(?=[: ])/g, "wayfinder") : USAGE) + extra;
     return emit({ usage }, usage);

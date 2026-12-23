@@ -4,7 +4,7 @@ In Paseo, open **wayfinder**. It is one folded star: pull a point to unfold sket
 
 ## Where to find things
 
-- The **workshop** is where you develop and deliver changes. Open **worlds** to see your software projects. See [map review findings](MAPS.md#map-review-findings) for the correction format and an example. Git repositories, Entire projects and `assembly.json` recipes keep their existing names.
+- The **workshop** is where you develop and deliver changes. Open **worlds** to see your software projects. See [map review findings](MAPS.md#map-review-findings) for the correction format and an example. Git repositories, Entire projects, `workshop.json`, and existing `assembly.json` recipes keep their existing names.
 - In **maps**, each **station** marks a place on a world’s map.
 - Open **trials** to try a proposed change, inspect its **reports** and send feedback. **history** keeps the feedback for that candidate with the revisions that followed.
 - Read observations you set aside during a trial in **memos**. Use **versions** to return to an earlier filed desktop build.
@@ -47,7 +47,7 @@ A loose file or example has no recipient. To report a problem with wayfinder its
 
 On the Linux daemon host, make the package's `bin` directory available on PATH or link `bin/wayfinder` into a directory on PATH. Use Node 22.18 or later, Git, flock, and the Paseo CLI associated with the daemon. Start with `wayfinder doctor` and `wayfinder capabilities`. Use `wayfinder onboard LINK` from an owner terminal, or choose **workshop → worlds → Add a world**. Commit the world’s recipe and work on a branch. Submit from the branch through the agent tool or `wayfinder submit --title "…" --summary "…"`.
 
-Existing `assembly.json` recipes and the assembly config path are recognized. For a new profile the same config supports loopback downloads and a local project directory. Prefer a separate `ASSEMBLY_CONFIG` for testing. Set it in both the terminal and daemon launch environment. A separate `PASEO_HOME` isolates daemon settings and agent sessions. Optional integrations include Entire delivery, GitHub review, native marks, Android builds and desktop launchers.
+Existing `assembly.json` recipes and `ASSEMBLY_CONFIG` remain supported alongside `workshop.json` and `WORKSHOP_CONFIG`. For a new profile the same config supports loopback downloads and a local project directory. Prefer a separate `WORKSHOP_CONFIG` (or `ASSEMBLY_CONFIG`) for testing. Set it in both the terminal and daemon launch environment. A separate `PASEO_HOME` isolates daemon settings and agent sessions. Optional integrations include Entire delivery, GitHub review, native marks, Android builds and desktop launchers.
 
 ## Review several worlds
 

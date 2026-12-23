@@ -84,12 +84,35 @@ export function githubRepository(origin: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-export const CONFIG_FILE = "assembly.json";
+export const CONFIG_FILES = ["workshop.json", "assembly.json"] as const;
+export const CONFIG_FILE = CONFIG_FILES[0];
+
+export function findProjectFile(top: string): string | null {
+  for (const name of CONFIG_FILES) {
+    const file = join(top, name);
+    if (existsSync(file)) return file;
+  }
+  return null;
+}
 
 export function readProject(top: string): ProjectConfig | null {
-  const file = join(top, CONFIG_FILE);
-  if (!existsSync(file)) return null;
+  const file = findProjectFile(top);
+  if (!file) return null;
   return parseProject(readFileSync(file, "utf8"));
+}
+
+export async function readProjectFileAt(repo: string, ref: string): Promise<string | null> {
+  for (const name of CONFIG_FILES) {
+    const shown = await git(repo, "show", `${ref}:${name}`);
+    if (shown.code === 0) return shown.out;
+  }
+  return null;
+}
+
+export async function readProjectAt(repo: string, ref: string): Promise<ProjectConfig> {
+  const raw = await readProjectFileAt(repo, ref);
+  if (raw === null) throw new Error(`${CONFIG_FILE} (or assembly.json) not found at ${ref}`);
+  return parseProject(raw);
 }
 
 export function parseProject(contents: string): ProjectConfig {
@@ -118,7 +141,7 @@ export function parseProject(contents: string): ProjectConfig {
     if (setup !== undefined && (!setup || !Array.isArray(setup.command) || !setup.command.length ||
         setup.command.some((part) => typeof part !== "string" || !part) ||
         (setup.inputs !== undefined && (!Array.isArray(setup.inputs) || setup.inputs.some((input) =>
-          !input || !/^[A-Z][A-Z0-9_]*$/.test(input.name) || input.name.startsWith("ASSEMBLY_") ||
+          !input || !/^[A-Z][A-Z0-9_]*$/.test(input.name) || input.name.startsWith("WORKSHOP_") || input.name.startsWith("ASSEMBLY_") ||
           ["PATH", "HOME", "LD_PRELOAD", "NODE_OPTIONS", "PYTHONPATH"].includes(input.name) ||
           typeof input.label !== "string" || !input.label.trim() ||
           (input.secret !== undefined && typeof input.secret !== "boolean")))) ||
@@ -136,8 +159,8 @@ export function parseProject(contents: string): ProjectConfig {
   if (raw.trial !== undefined && (!raw.trial || !(isForm(raw.trial.form) || (raw.trial.form === undefined && (destinationList(raw.trial.destinations) || raw.trial.nativeMarks !== undefined))))) {
     throw new Error(`${CONFIG_FILE}: "trial" must be {"form": one of ${FORMS.join(", ")}}`);
   }
-  if (raw.trial?.destinations !== undefined && !destinationList(raw.trial.destinations)) throw new Error('assembly.json: trial.destinations must list distinct assembly, host or android entries');
-  if (raw.trial?.nativeMarks !== undefined && !["qt", "none"].includes(raw.trial.nativeMarks)) throw new Error('assembly.json: trial.nativeMarks must be "qt" or "none"');
+  if (raw.trial?.destinations !== undefined && !destinationList(raw.trial.destinations)) throw new Error(`${CONFIG_FILE}: trial.destinations must list distinct assembly, host or android entries`);
+  if (raw.trial?.nativeMarks !== undefined && !["qt", "none"].includes(raw.trial.nativeMarks)) throw new Error(`${CONFIG_FILE}: trial.nativeMarks must be "qt" or "none"`);
   if (raw.trial && ((raw.trial.inside !== undefined && typeof raw.trial.inside !== "boolean") ||
       (raw.trial.preview !== undefined && !previewRecipe(raw.trial.preview)))) throw new Error(previewPathNotice);
   return {

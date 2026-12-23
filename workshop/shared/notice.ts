@@ -18,4 +18,4 @@ export function splitNotice(message: string): { body: string; code?: string } {
 }
 
 export const closedTrial = notice("compact-trial-changed",
-  "The candidate is unchanged.", "This trial is no longer current.", "Open the current trial from its Line card.");
+  "The candidate is unchanged.", "This trial is no longer current.", "Open the current trial from its workshop card.");

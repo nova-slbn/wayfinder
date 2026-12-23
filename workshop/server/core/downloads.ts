@@ -130,7 +130,7 @@ export class Downloads {
   private serve(request: IncomingMessage, response: ServerResponse) {
     const path = request.url ?? "";
     if (path === "/trial-sent" && request.method === "GET") {
-      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }).end(pageHtml("Feedback sent", "<h1>Feedback sent</h1><p>The Line card shows what the agent received.</p>"));
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }).end(pageHtml("Feedback sent", "<h1>Feedback sent</h1><p>The workshop card shows what the agent received.</p>"));
       return;
     }
     const compact = /^\/trial\/[0-9a-f]{64}\/([a-z0-9][a-z0-9._-]*)\/([0-9a-f]{40,64})\/(\d+)$/.exec(path);
@@ -319,7 +319,7 @@ export class Downloads {
       response.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" });
       response.end(pageHtml(title ?? "Feedback", body));
     };
-    if (!title || !this.onFeedback) return html(`<p>This candidate is not taking feedback now. Look at the Line screen in Paseo.</p>`, 404);
+    if (!title || !this.onFeedback) return html(`<p>This candidate is not taking feedback now. Open workshop in Paseo.</p>`, 404);
     if (request.method === "GET") return html(formHtml(title, pinned));
     if (request.method !== "POST") return html("<p>Not supported.</p>", 405);
     if (Number(request.headers["content-length"] ?? 0) > MAX_UPLOAD) return html("<p>That is more than 512 MB; send fewer or smaller files.</p>", 413);

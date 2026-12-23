@@ -243,7 +243,14 @@ export class Atlas {
   async createWorld(id: string, root: string) {
     key.parse(id);
     const revision = (await git(root, "rev-parse", "--verify", "HEAD")).trim();
-    const raw = await git(root, "show", revision + ":assembly.json");
+    let recipeFile = "workshop.json";
+    let raw: string;
+    try {
+      raw = await git(root, "show", revision + ":workshop.json");
+    } catch {
+      recipeFile = "assembly.json";
+      raw = await git(root, "show", revision + ":assembly.json");
+    }
     const recipe = JSON.parse(raw);
     if (recipe.id !== id || raw.length > 65536) throw Error("world-recipe");
     const lines = raw.trimEnd().split("\n");
@@ -277,7 +284,7 @@ export class Atlas {
         label,
         method,
         role: field === "id" ? "human" : "work",
-        sources: [{ path: "assembly.json", symbol: field, span }],
+        sources: [{ path: recipeFile, symbol: field, span }],
       };
       if (previous) routes.push([previous, field, "main", label]);
       previous = field;

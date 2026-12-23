@@ -17,7 +17,20 @@ export interface RunOptions {
   onOutput?: (chunk: Buffer) => void;
 }
 
+export type CommandGuard = (command: string, args: string[], cwd?: string) => string | null;
+let commandGuard: CommandGuard | null = null;
+
+export function setCommandGuard(guard: CommandGuard | null): void {
+  commandGuard = guard;
+}
+
+export function checkCommandGuard(command: string, args: string[], cwd?: string): string | null {
+  return commandGuard ? commandGuard(command, args, cwd) : null;
+}
+
 export function run(command: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
+  const blocked = checkCommandGuard(command, args, options.cwd);
+  if (blocked !== null) return Promise.resolve({ code: 126, out: blocked, timedOut: false });
   const keep = options.keep ?? 20000;
   return new Promise((resolve) => {
     let out = "";

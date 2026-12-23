@@ -8,6 +8,8 @@ export const operatorCommands = ["accept", "reject", "feedback", "retry", "rebui
 export const capabilities = {
   protocol: 1,
   application: "wayfinder",
+  projectFile: "workshop.json",
+  configVariable: "WORKSHOP_CONFIG",
   compatibility: { command: "assembly", projectFile: "assembly.json", configVariable: "ASSEMBLY_CONFIG" },
   commands: { author: authorCommands, operator: operatorCommands },
   feedbackIntents: intents,

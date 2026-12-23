@@ -53,9 +53,10 @@ export async function projectTarget(
   if (!checkout) return;
   try {
     const cwd = await realpath(checkout);
-    const recipe = JSON.parse(
-      await readFile(join(cwd, "assembly.json"), "utf8"),
+    const raw = await readFile(join(cwd, "workshop.json"), "utf8").catch(() =>
+      readFile(join(cwd, "assembly.json"), "utf8"),
     );
+    const recipe = JSON.parse(raw);
     if (recipe.id !== project) return;
     const commit = (
       await promisify(execFile)(
@@ -173,12 +174,16 @@ export async function focus(
           },
         )
       ).stdout.trim();
+    const committedRaw = await git("show", target.commit + ":workshop.json").catch(
+      () => git("show", target.commit + ":assembly.json"),
+    );
+    const localRaw = await readFile(join(cwd, "workshop.json"), "utf8").catch(
+      () => readFile(join(cwd, "assembly.json"), "utf8"),
+    );
     if (
       (await git("rev-parse", "--show-toplevel")) !== cwd ||
-      JSON.parse(await git("show", target.commit + ":assembly.json")).id !==
-        target.project ||
-      JSON.parse(await readFile(join(cwd, "assembly.json"), "utf8")).id !==
-        target.project
+      JSON.parse(committedRaw).id !== target.project ||
+      JSON.parse(localRaw).id !== target.project
     )
       return { state: "unavailable" };
     let provider = await settings();

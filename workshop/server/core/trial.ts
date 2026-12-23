@@ -250,7 +250,7 @@ const TEXT_LIMIT = 60;
 export async function changedPassages(top: string, baseRef: string, commit: string): Promise<{ file: string; before: string; after: string }[]> {
   const numstat = await gitOut(top, "diff", "--numstat", `${baseRef}...${commit}`);
   const text = numstat.split("\n").filter(Boolean).map((line) => line.split("\t"))
-    .filter(([added, removed, file]) => added !== "-" && removed !== "-" && file && file !== "assembly.json").map(([, , file]) => file);
+    .filter(([added, removed, file]) => added !== "-" && removed !== "-" && file && file !== "workshop.json" && file !== "assembly.json").map(([, , file]) => file);
   const passages: { file: string; before: string; after: string }[] = [];
   for (const file of text) {
     const diff = await gitOut(top, "diff", "--unified=0", `${baseRef}...${commit}`, "--", file);

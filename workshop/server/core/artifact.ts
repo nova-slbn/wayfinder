@@ -50,7 +50,7 @@ export async function buildArtifact(config: Config, checkout: string, commit: st
     const registered = project && join(config.onboard.clones, project);
     const grants = project && Object.hasOwn(config.buildInputs, project) ? config.buildInputs[project] : undefined;
     const grant = grants && Object.hasOwn(grants, name) ? grants[name] : undefined;
-    const configFile = process.env.ASSEMBLY_CONFIG || "~/.config/assembly/config.json";
+    const configFile = process.env.WORKSHOP_CONFIG || process.env.ASSEMBLY_CONFIG || "~/.config/workshop/config.json";
     const unavailable = (cause: string) => fail(notice("artifact-input-unavailable",
       "I did not start the build command.", cause,
       `Check buildInputs.${project}.${name} in ${configFile}, then retry the build.`));
@@ -71,6 +71,7 @@ export async function buildArtifact(config: Config, checkout: string, commit: st
     } catch {
       return unavailable(`The directory for input “${name}” could not be resolved for this checkout.`);
     }
+    inputs["WORKSHOP_INPUT_" + name.toUpperCase().replaceAll("-", "_")] = directory;
     inputs["ASSEMBLY_INPUT_" + name.toUpperCase().replaceAll("-", "_")] = directory;
   }
   // The exact commit, not the worktree: git checks every object it writes out.
@@ -84,7 +85,15 @@ export async function buildArtifact(config: Config, checkout: string, commit: st
     const built = await sandboxed({
       config,
       work, cwd, command: recipe.command, readOnly: [...new Set([...sdk, ...Object.values(inputs)])], timeoutMs: 90 * 60000,
-      env: { ...inputs, ANDROID_HOME: config.android.sdk, ANDROID_SDK_ROOT: config.android.sdk, ASSEMBLY_COMMIT: commit, ASSEMBLY_OUT: join(work, "out") },
+      env: {
+        ...inputs,
+        ANDROID_HOME: config.android.sdk,
+        ANDROID_SDK_ROOT: config.android.sdk,
+        WORKSHOP_COMMIT: commit,
+        WORKSHOP_OUT: join(work, "out"),
+        ASSEMBLY_COMMIT: commit,
+        ASSEMBLY_OUT: join(work, "out"),
+      },
     });
     if (built.code !== 0) return fail(`the build command failed (${recipe.command.join(" ")}):\n${tail(built.out, 30)}`);
   }

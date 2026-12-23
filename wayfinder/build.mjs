@@ -1,7 +1,6 @@
 import { scripts } from "../runtime/build.mjs";
 const runtime=await scripts();
 import { build } from "esbuild";
-import { workshop } from "./workshop.mjs";
 import { dailyRoute } from "./evidence/daily.mjs";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -26,7 +25,6 @@ try {
   }
   const delivery = join(stage, "delivery");
   await mkdir(delivery);
-  const presentation = workshop(delivery);
   const archive = join(stage, "delivery.tar");
   git(project, ["archive", "--output=" + archive, "HEAD:workshop", "paseo-plugin.json", "package.json",
     "index.client.tsx", "server", "client", "shared", "cli", "bin", "deck", "tools"]);
@@ -51,16 +49,27 @@ try {
     (await readFile(join(project, "wayfinder", "sleeves.html"), "utf8")) +
     (await readFile(join(project, "wayfinder", "movement.html"), "utf8")));
   await mkdir(join(stage, "bin"));
+  const importsFrom = "./" + relative(project,delivery).split("\\").join("/");
+  const cliGuardSetup = `
+    import { setCommandGuard } from ${JSON.stringify(importsFrom+"/server/core/run.ts")};
+    import { setOnboardGuard } from ${JSON.stringify(importsFrom+"/server/core/onboard.ts")};
+    import { loadConfig as loadWorkshopConfig } from ${JSON.stringify(importsFrom+"/server/core/config.ts")};
+    import { guard as policyGuard, blocked as policyBlocked, denied as policyDenied } from "./wayfinder/worlds/policy";
+    let policyData;
+    setCommandGuard((command, cmdArgs, cwd) => policyGuard(policyData ??= loadWorkshopConfig().data, command, cmdArgs, cwd) ? policyBlocked : null);
+    setOnboardGuard((id, kind, scopes) => policyDenied(loadWorkshopConfig().data, id, kind, scopes) ? policyBlocked : null);
+  `;
   await build({
-    plugins: [presentation.plugin],
-    entryPoints: [join(delivery, "cli", "assembly.ts")],
+    stdin: { contents: cliGuardSetup + `
+      import { launch } from ${JSON.stringify(importsFrom+"/cli/commands.ts")};
+      launch("assembly");
+    `, resolveDir: project, loader: "ts" },
     bundle: true,
     packages: "external",
     format: "esm",
     platform: "node",
     target: "node22",
-    outExtension: { ".js": ".mjs" },
-    outdir: join(delivery, "runtime", "cli"),
+    outfile: join(delivery, "runtime", "cli", "assembly.mjs"),
   });
   for (const name of ["wayfinder", "assembly"]) {
     const content = await readFile(join(delivery, "bin", name), "utf8");
@@ -72,7 +81,6 @@ try {
   const route = JSON.parse(await readFile(join(project,"wayfinder/map/archive.json"),"utf8"));
   const sample = { ...route, id:"wayfinder", title:"wayfinder · delivery", scope:"Historical delivery rehearsal",
     revision:route.stations.start.sources[0].revision };
-  const importsFrom = "./" + relative(project,delivery).split("\\").join("/");
   const atlasImports = `
     import { handleMark } from "./wayfinder/evidence/delivery";
     import { Atlas } from "./wayfinder/evidence/store";
@@ -81,8 +89,7 @@ try {
     const example=${JSON.stringify([await dailyRoute(project,conversationRevision),sample])};
   `;
   await build({
-    plugins: [presentation.plugin],
-    stdin: { contents: atlasImports + `
+    stdin: { contents: atlasImports + cliGuardSetup + `
       import { Store } from ${JSON.stringify(importsFrom+"/server/core/store.ts")};
       import { launch, browserLine } from ${JSON.stringify(importsFrom+"/cli/commands.ts")};
       import { capabilities as sketch } from "./shared/runtime";
@@ -136,7 +143,8 @@ try {
   for(const entry of ["app","desk"]) {
   const host=entry==="app"?adapter:join(project,"wayfinder/browser/desktop-host.jsx");
   const app = await readFile(join(project, "wayfinder/browser/"+entry+".jsx"), "utf8");
-  await build({stdin:{contents:app,resolveDir:join(project,"wayfinder/browser"),loader:"jsx"},loader:{".svg":"text",".html":"text"},jsx:"automatic",nodePaths:[join(project,"node_modules")],absWorkingDir:project,bundle:true,minify:true,platform:"browser",plugins:[pinned,presentation.plugin],
+  const browserPrefix = `import { setRuntimePrefix } from "../../workshop/client/live-document.ts";\nimport { runtimePrefix } from "../../shared/runtime";\nsetRuntimePrefix(runtimePrefix);\n`;
+  await build({stdin:{contents:browserPrefix+app,resolveDir:join(project,"wayfinder/browser"),loader:"jsx"},loader:{".svg":"text",".html":"text"},jsx:"automatic",nodePaths:[join(project,"node_modules")],absWorkingDir:project,bundle:true,minify:true,platform:"browser",plugins:[pinned],
     outfile:join(browser,entry+".js"),define:{...runtime,WAYFINDER_FONTS:JSON.stringify(fonts),EXAMPLES:"{}",FIXTURES:"{}",OFFLINE_POLICY:JSON.stringify(offlinePolicy),"process.env.NODE_ENV":'"production"'},
     alias:{"react-native":"react-native-web","@getpaseo/plugin/client/react-native":host,"@getpaseo/plugin/client/ui":host,"@getpaseo/plugin/client":host,"@getpaseo/plugin":host}});
   }
@@ -146,28 +154,37 @@ try {
     const core = "./" + relative(project, delivery).split("\\").join("/");
     const imports = side === "client" ? `
       import { registerStar } from "./wayfinder/star/client.tsx";
+      import { setRuntimePrefix } from ${JSON.stringify(core + "/client/live-document.ts")};
+      import { runtimePrefix } from "./shared/runtime";
+      setRuntimePrefix(runtimePrefix);
       export default function contribute(context) {
         const closeConversation = conversation(context);
         const closeStar = registerStar(context);
         return () => { closeStar(); closeConversation(); };
       }` : `
       import { contributeServer } from ${JSON.stringify(core + "/server/paseo.ts")};
+      import { setCommandGuard } from ${JSON.stringify(core + "/server/core/run.ts")};
+      import { setOnboardGuard } from ${JSON.stringify(core + "/server/core/onboard.ts")};
       import { identifyPackage, packagePath } from "./server/data-source.ts";
       ${atlasImports}
       import { reviewRpc } from "./wayfinder/star/review-contract";
       import { reviews } from "./wayfinder/browser/reviews.mjs";
       import { evidenceRpc } from "./wayfinder/evidence/rpc";
       import {resolve} from "node:path";
-      import { policy } from "./wayfinder/worlds/policy";
+      import { policy, guard as policyGuard, blocked as policyBlocked, denied as policyDenied } from "./wayfinder/worlds/policy";
       import { focus,projectTarget,fingerprint } from "./wayfinder/worlds/focus";
       import { worldsRpc,focusRpc,routesRpc,policyRpc,createMapRpc,recordRpc,correctionRpc } from "./wayfinder/worlds/rpc";
-      import { guardedHistory,routes,record } from "./wayfinder/worlds/store";
+      import { guardedHistory,routes,record,workshopRecords } from "./wayfinder/worlds/store";
       import { registerLookup } from "./wayfinder/paseo/lookup.ts";
       export default function contribute(context) {
         identifyPackage(${JSON.stringify(packageIdentity)});
         let worldSettings;
+        let policyData;
+        setCommandGuard((command, cmdArgs, cwd) => policyGuard(policyData ??= profile(undefined, packagePath("delivery")).data, command, cmdArgs, cwd) ? policyBlocked : null);
+        setOnboardGuard((id, kind, scopes) => policyDenied(profile(undefined, packagePath("delivery")).data, id, kind, scopes) ? policyBlocked : null);
         const closeDelivery = contributeServer(context, {
           packagedRepo: packagePath("delivery"),
+          filterRecords: workshopRecords,
           exposeStore: (store,lineFor,currentVersion) => {
             context.handle(reviewRpc, async input=>reviews({data:profile(undefined,packagePath("delivery")).data},input));
             context.handle(recordRpc, async input=>record(store.list(),input,currentVersion));
@@ -219,7 +236,7 @@ try {
         return async () => { closeConversation(); await closeDelivery(); };
       }`;
     await build({
-      plugins: [pinned, presentation.plugin],
+      plugins: [pinned],
       define: { ...(side==="client"?{...runtime,WAYFINDER_FONTS:JSON.stringify(fonts)}:{}), WAYFINDER_PACKAGE: "true", WAYFINDER_STAR:JSON.stringify("data:image/svg+xml;base64,"+logo) },
       stdin: { contents: `import conversation from "./${conversation}";\n${imports}`,
         sourcefile: `wayfinder.${extension}`, resolveDir: project, loader: extension },
@@ -234,7 +251,6 @@ try {
       outfile: join(stage, `index.${side}.ts`),
     });
   }
-  presentation.verify();
   const clientSource=await readFile(join(stage,"index.client.ts"),"utf8");
   // The host compiles the client itself and supplies only these modules. Anything else
   // (react-dom, for one) would stop the plugin from loading in the daemon.

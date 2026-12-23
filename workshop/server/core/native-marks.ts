@@ -22,9 +22,14 @@ export function supportsNativeMarks(candidate: Candidate): boolean {
   const key = JSON.stringify([candidate.checkout, candidate.commit]);
   if (!checked.has(key)) {
     if (checked.size >= 256) checked.clear();
-    const config = spawnSync("git", ["show", candidate.commit + ":assembly.json"], {
+    let config = spawnSync("git", ["show", candidate.commit + ":workshop.json"], {
       cwd: candidate.checkout, encoding: "utf8", maxBuffer: 128 * 1024, timeout: 1000,
     });
+    if (config.status !== 0) {
+      config = spawnSync("git", ["show", candidate.commit + ":assembly.json"], {
+        cwd: candidate.checkout, encoding: "utf8", maxBuffer: 128 * 1024, timeout: 1000,
+      });
+    }
     let supported = false;
     if (config.status === 0) {
       try { supported = JSON.parse(config.stdout).trial?.nativeMarks === "qt"; } catch { /* Invalid recipe. */ }

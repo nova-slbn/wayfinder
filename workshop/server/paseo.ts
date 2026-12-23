@@ -35,33 +35,33 @@ type Paseo = Parameters<Parameters<PluginServerContext["addHook"]>[1]>[1]["paseo
 const REVIEWER = "reviewer";
 const REFUSAL = "Refused automatically: a reviewer only reads. Do not run tests, builds or anything that needs approval; finish the review from the diff and the files.";
 const GUIDE = [
-  "This project uses assembly. Follow its repository instructions. Work in your assigned worktree.",
+  "This project uses Wayfinder Workshop. Follow its repository instructions. Work in your assigned worktree.",
   "Submit changes from your branch. The owner decides whether to merge them into the configured base branch.",
   "The initiating agent translates explicit destination requests into trial.destinations with add, exclude or only. Omit the edit to inherit project defaults. The CLI accepts --trial JSON.",
   "Write each trial item as an action and its expectation as one observable result. Name actual UI controls in backticks. Skip repeated setup and status text.",
   "Use concise titles. Explain what changed and how the owner can try it.",
   "Make setup automatic from the first click: for artifacts add build.setup.command (an idempotent installer) and",
   "build.launch where applicable. Obtain configuration automatically; declare setup.inputs only for values that",
-  "cannot be obtained otherwise. Use ASSEMBLY_MODE (trial or accepted) to keep trials separate from accepted installs.",
+  "cannot be obtained otherwise. Use WORKSHOP_MODE (or ASSEMBLY_MODE, trial or accepted) to keep trials separate from accepted installs.",
   "When the change is complete and committed, submit it once with a short title and a summary of what was asked,",
   "what you did and what the owner should try: call the submit_candidate tool if you have it, otherwise run",
-  "`assembly submit --title \"...\" --summary \"...\"` in this worktree. The line then runs the project's checks, an",
+  "`wayfinder submit --title \"...\" --summary \"...\"` in this worktree. The workshop then runs the project's checks, an",
   "independent review and a trial build, and the owner decides. Resubmit for requested changes and failed checks.",
   "Answer questions, observations and experiments in chat. State significant limits with --unverified.",
-  "The owner tries a candidate from its card alone, through the links the project's `build` in assembly.json",
+  "The owner tries a candidate from its card alone, through the links the project's `build` in workshop.json (or assembly.json)",
   "produces: whatever else is needed to try your work (a host app in the version you tested with, a runtime, sample",
   "data) is part of the deliverable, so add it to the build's outputs and put the steps in its `try`.",
   "Say how the owner should try it: a trial form (run, device, host, data, looks, words or evidence; the project's",
-  "`trial.form` in assembly.json is the default) and the things to try, each with what should happen. The owner marks",
+  "`trial.form` in workshop.json or assembly.json is the default) and the things to try, each with what should happen. The owner marks",
   "each one works or fails. A change that acts on the owner's own data uses the data form with a dry run as proof,",
   "never a trial that cannot show it; a change to looks gives pictures; a change with nothing to run gives evidence.",
   "For a runnable web proof, attach a self-contained HTML build or set proof to build:LABEL for a declared single-file HTML output. A single looks item automatically uses the only labeled HTML output. The first small live scene opens on the card; larger scenes have a Try button.",
   "When a proof is a test result, attach the runner’s original report or link the CI run.",
   "A change spread over repositories names the others in `with` so they are accepted together. With the command:",
-  "`assembly submit --title ... --summary ... --form looks --item \"Title => what should happen\" --proof after.png`.",
-  "For a follow-up on another branch in the same repository, use assembly submit --worktree PATH --after CANDIDATE-ID.",
-  "If the line says the project does not yet record how it is tested, add that to assembly.json in your branch",
-  "as it tells you and submit again. Never run `assembly accept` or `assembly reject` unless the owner tells you to in",
+  "`wayfinder submit --title ... --summary ... --form looks --item \"Title => what should happen\" --proof after.png`.",
+  "For a follow-up on another branch in the same repository, use wayfinder submit --worktree PATH --after CANDIDATE-ID.",
+  "If the workshop says the project does not yet record how it is tested, add that to workshop.json (or assembly.json) in your branch",
+  "as it tells you and submit again. Never run `wayfinder accept` or `wayfinder reject` unless the owner tells you to in",
   "this conversation.",
 ].join(" ");
 
@@ -207,16 +207,16 @@ function card(candidate: Candidate, name: string, view: View & { data: string; f
 
 export function contributeServer(server: PluginServerContext, options?: {
   packagedRepo?: string;
-  exposeStore?(store: Pick<Store, "get" | "list">): void;
+  exposeStore?(store: Store, lineFor: (paseo: Paseo) => Line, currentVersion: (command: string) => string | null): void;
+  filterRecords?(data: string, store: Store, paseo: Paseo, active: Line, candidate?: string): Promise<Candidate[]>;
 }): () => Promise<void> {
   const config = loadConfig(undefined, options?.packagedRepo);
   ensureDirs(config);
   const store = new Store(config.data);
-  options?.exposeStore?.(store);
   const deck = new Deck(config);
   const downloads = new Downloads(config.data, config.downloads.host, config.downloads.port, config);
   void downloads.start().then(() => {
-    if (downloads.problem) console.error(`assembly: ${downloads.problem}`);
+    if (downloads.problem) console.error(`workshop: ${downloads.problem}`);
   });
   const media = new Media(config.data);
   // The feedback page reaches the line the screen made; until the screen has been opened there is none.
@@ -239,7 +239,7 @@ export function contributeServer(server: PluginServerContext, options?: {
       }) };
   };
   downloads.onFeedback = async (id, text, files, revision, marks, expected, intent) =>
-    line ? line.act(id, "feedback", text, files, revision, marks, undefined, expected, intent) : { ok: false, message: "The line is not running yet; open the Line screen in Paseo once and try again." };
+    line ? line.act(id, "feedback", text, files, revision, marks, undefined, expected, intent) : { ok: false, message: "I could not send feedback. The delivery worker has not started.\n\nOpen workshop in Paseo and try again.\n\nwayfinder-worker-inactive" };
   const onboard = new Onboard(config);
   let line: Line | null = null;
   const lineFor = (paseo: Paseo): Line => {
@@ -251,6 +251,7 @@ export function contributeServer(server: PluginServerContext, options?: {
     }
     return line;
   };
+  options?.exposeStore?.(store, lineFor, command => deck.current(command));
 
   // The command line hands its pipelines to this process while it is alive, so reviewers run as
   // background agents. `alive` says so; `queue/` holds what is waiting.
@@ -348,7 +349,10 @@ export function contributeServer(server: PluginServerContext, options?: {
 
   server.handle(listRpc, async (input, { paseo }) => {
     const active = lineFor(paseo);
-    const records = store.list().sort((a, b) => ORDER[attention(a)] - ORDER[attention(b)] || b.updatedAt.localeCompare(a.updatedAt));
+    const baseRecords = options?.filterRecords
+      ? await options.filterRecords(config.data, store, paseo, active, input.candidate)
+      : store.list();
+    const records = baseRecords.sort((a, b) => ORDER[attention(a)] - ORDER[attention(b)] || b.updatedAt.localeCompare(a.updatedAt));
     const listed = records.slice(0, 60);
     const requested = records.find(record => record.id === input.candidate);
     if (requested && !listed.includes(requested)) listed.push(requested);

@@ -75,15 +75,20 @@ function buildProblem(spec: Record<string, unknown>): string | null {
   return null;
 }
 
-/** Read build.recipe from assembly.json as committed at `commit` in `repo`. */
+/** Read build.recipe from workshop.json (or assembly.json) as committed at `commit` in `repo`. */
 export async function recipeAt(repo: string, commit: string, command: string): Promise<ProjectRecipe> {
-  const shown = await git(repo, "show", `${commit}:assembly.json`);
+  let shown = await git(repo, "show", `${commit}:workshop.json`);
+  let fileLabel = "workshop.json";
+  if (shown.code !== 0) {
+    shown = await git(repo, "show", `${commit}:assembly.json`);
+    fileLabel = "assembly.json";
+  }
   if (shown.code !== 0) return { kind: "none" };
   let raw: { base?: unknown; build?: { deck?: unknown; recipe?: unknown } | null };
   try {
     raw = JSON.parse(shown.out);
   } catch {
-    return { kind: "invalid", why: "assembly.json is not valid JSON" };
+    return { kind: "invalid", why: `${fileLabel} is not valid JSON` };
   }
   const build = raw?.build;
   if (!build || typeof build !== "object" || build.deck !== command || build.recipe === undefined) return { kind: "none" };
@@ -291,13 +296,13 @@ export class Deck {
     let carried: Record<string, unknown> | null = null;
     if (repo) {
       const found = await recipeAt(repo, commit, command);
-      if (found.kind === "invalid") return refuse(`assembly.json at ${commit.slice(0, 7)}: ${found.why}`);
+      if (found.kind === "invalid") return refuse(`recipe at ${commit.slice(0, 7)}: ${found.why}`);
       if (found.kind === "recipe") carried = found.entry;
     }
     const listed = this.listed()[command];
     if (!carried && !listed) {
-      return refuse(`${command}: ${repo ? `assembly.json at ${commit.slice(0, 7)}` : "this build"} carries no build recipe ` +
-        `("build": {"deck": "${command}", "recipe": {...}}, see the assembly README), and commands.json does not list it`);
+      return refuse(`${command}: ${repo ? `recipe at ${commit.slice(0, 7)}` : "this build"} carries no build recipe ` +
+        `("build": {"deck": "${command}", "recipe": {...}}), and commands.json does not list it`);
     }
     if (carried && !COMMAND_NAME.test(command)) return refuse(`"${command}" is not a command name (lowercase letters, digits and hyphens)`);
     if (carried && listed && listed.project && !samePath(listed.project, String(carried.project))) {

@@ -100,10 +100,20 @@ function site(url: string): Site | undefined {
   )
     return "GitHub";
 }
+function recipeFile(cwd: string): string | null {
+  for (const name of ["workshop.json", "assembly.json"]) {
+    const p = join(cwd, name);
+    if (existsSync(p)) return p;
+  }
+  return null;
+}
+
 function refs(cwd: string, project: string) {
   const out: string[] = [];
   try {
-    const recipe = JSON.parse(readFileSync(join(cwd, "assembly.json"), "utf8"));
+    const file = recipeFile(cwd);
+    if (!file) return ["Repository unknown"];
+    const recipe = JSON.parse(readFileSync(file, "utf8"));
     if (recipe.id !== project || !/^[a-zA-Z0-9._/-]+$/.test(recipe.base))
       return ["Repository unknown"];
     const base = "refs/heads/" + recipe.base;
@@ -238,14 +248,16 @@ export function guard(
   }
   if (!ops.length || !cwd) return false;
   try {
-    const path = join(cwd, "assembly.json");
-    if (!existsSync(path)) {
+    const path = recipeFile(cwd);
+    if (!path) {
       // New onboarding clones have no recipe yet. Their target was checked
       // before cloning. A tracked recipe disappearing is a different case.
-      try {
-        git(cwd, "cat-file", "-e", "HEAD:assembly.json");
-        return true;
-      } catch {}
+      for (const name of ["workshop.json", "assembly.json"]) {
+        try {
+          git(cwd, "cat-file", "-e", `HEAD:${name}`);
+          return true;
+        } catch {}
+      }
       return denied(data, cwd.split("/").at(-1)!, host, ops);
     }
     const recipe = JSON.parse(readFileSync(path, "utf8"));
@@ -255,9 +267,9 @@ export function guard(
       "--path-format=absolute",
       "--git-common-dir",
     );
-    const rootRecipe = join(common, "..", "assembly.json");
+    const rootRecipe = recipeFile(join(common, ".."));
     if (
-      existsSync(rootRecipe) &&
+      rootRecipe &&
       JSON.parse(readFileSync(rootRecipe, "utf8")).id !== recipe.id
     )
       return true;

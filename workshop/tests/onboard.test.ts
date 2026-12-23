@@ -101,12 +101,12 @@ test("an empty Entire repository becomes a new project", async () => {
   const clone = join(root, "entire/hello");
   assert.equal(sh(clone, "git remote get-url origin"), bare);
   assert.equal(sh(clone, "git status --porcelain"), "");
-  assert.deepEqual(JSON.parse(readFileSync(join(clone, "assembly.json"), "utf8")), { id: "hello", base: "main", checks: [], review: {}, build: null });
-  assert.match(readFileSync(join(clone, "AGENTS.md"), "utf8"), /## Assembly line/);
+  assert.deepEqual(JSON.parse(readFileSync(join(clone, "workshop.json"), "utf8")), { id: "hello", base: "main", checks: [], review: {}, build: null });
+  assert.match(readFileSync(join(clone, "AGENTS.md"), "utf8"), /## Workshop/);
   // A checkout of the same name elsewhere is not copied: Entire holds the setup commit alone.
   assert.equal(sh(bare, "git rev-list --count main"), "1");
   assert.equal(existsSync(join(clone, "README.md")), false);
-  assert.equal(sh(bare, "git show --stat --format= main").includes("assembly.json"), true);
+  assert.equal(sh(bare, "git show --stat --format= main").includes("workshop.json"), true);
   assert.match(readFileSync(log, "utf8"), /repo protection add \/et\/trial\/hello main --server-side-merge-only/);
   assert.equal(onboard.list()[0].running, false);
 });
@@ -205,7 +205,7 @@ test("the test command comes from the owner, else from the repository's files", 
     rmSync(join(root, "registered"), { force: true });
     const done = await new Onboard(config).run(`/et/trial/${name}`, [...given]);
     assert.equal(done.steps.some((step) => step.state === "failed"), false, JSON.stringify(done.steps, null, 1));
-    assert.deepEqual(JSON.parse(readFileSync(join(root, `entire/${name}/assembly.json`), "utf8")).checks, want);
+    assert.deepEqual(JSON.parse(readFileSync(join(root, `entire/${name}/workshop.json`), "utf8")).checks, want);
     assert.equal(done.steps.some((step) => step.label === "Checks"), false);
   }
 });
@@ -223,7 +223,7 @@ test("GitHub setup preserves origin and base, resumes after the pull request, an
     const first = await onboard.run(url, ["echo tested"]);
     assert.equal(first.steps.at(-1)?.url, "https://github.com/someone/native/compare/main...assembly-setup");
     assert.equal(sh(bare, "git rev-parse main"), before);
-    assert.equal(JSON.parse(sh(bare, "git show assembly-setup:assembly.json")).checks[0], "echo tested");
+    assert.equal(JSON.parse(sh(bare, "git show assembly-setup:workshop.json")).checks[0], "echo tested");
     assert.equal(sh(join(root, "entire/native"), "git config --get remote.origin.url"), url);
     assert.equal(onboard.confirm("native").message.split("\n").at(-1), "setup-unverified");
     assert.equal(first.steps.at(-1)?.note.split("\n").at(-1), "github-setup-review");
@@ -246,7 +246,7 @@ test("setup writes explicit destination defaults and a later unspecified setup p
   const setup = new Onboard(config);
   const result = await setup.run("/et/trial/hello", [], undefined, false, undefined, ["host","android"]);
   assert.ok(result.steps.every(step => step.state !== "failed"), JSON.stringify(result.steps));
-  const file = join(root, "entire/hello", "assembly.json");
+  const file = join(root, "entire/hello", "workshop.json");
   assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).trial.destinations, ["host","android"]);
   const retry = await setup.run("/et/trial/hello");
   assert.ok(retry.steps.every(step => step.state !== "failed"), JSON.stringify(retry.steps));

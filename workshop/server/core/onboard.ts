@@ -11,7 +11,7 @@ import { approveCodexHooks } from "./codex.ts";
 import { recipeAt } from "./deck.ts";
 import { detectBuild, detectChecks } from "./detect.ts";
 import type { Config } from "./config.ts";
-import { CONFIG_FILE, githubRepository, readProject, type ProjectConfig } from "./project.ts";
+import { CONFIG_FILE, CONFIG_FILES, findProjectFile, githubRepository, readProject, readProjectFileAt, type ProjectConfig } from "./project.ts";
 import { git, gitOut, run, tail } from "./run.ts";
 
 export interface Step {
@@ -49,19 +49,26 @@ interface Target {
 }
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
-const RULES_HEADING = "## Assembly line";
+const RULES_HEADING = "## Workshop";
 const RULES = [
   "The initiating agent translates explicit destination requests into trial.destinations with add, exclude or only. Omit the edit to inherit project defaults. The CLI accepts --trial JSON.",
   "Give each trial item one action and one observable result. Put exact control labels in backticks.",
-  "This project uses assembly for changes. Follow its repository instructions.",
+  "This project uses Wayfinder Workshop for changes. Follow its repository instructions.",
   "Work on your own branch; never commit to, push or merge the base branch. When the change is complete and",
-  "committed, hand it over once with `assembly submit --title \"...\" --summary \"...\"` run in your worktree: the line runs",
-  "the checks in `assembly.json`, an independent review and a trial build, and the owner accepts or rejects it. Resubmit for requested changes",
+  "committed, hand it over once with `wayfinder submit --title \"...\" --summary \"...\"` run in your worktree: the workshop runs",
+  "the checks in `workshop.json` (or `assembly.json`), an independent review and a trial build, and the owner accepts or rejects it. Resubmit for requested changes",
   "and failed checks. Answer questions, observations and experiments in chat. Say how the owner should try it: `--form` (run, device, host,",
   "data, looks, words or evidence) and an `--item \"what to try => what should happen\"` for each thing to try, with",
-  "`--proof FILE` where the form needs one (`assembly help` lists the flags). Never run `assembly accept`, `assembly reject` or",
-  "`assembly onboard` yourself.",
+  "`--proof FILE` where the form needs one (`wayfinder help` lists the flags). Never run `wayfinder accept`, `wayfinder reject` or",
+  "`wayfinder onboard` yourself.",
 ].join("\n");
+
+export type OnboardGuard = (id: string, kind: "GitHub" | "Entire" | undefined, scopes: string[]) => string | null;
+let onboardGuard: OnboardGuard | null = null;
+
+export function setOnboardGuard(guard: OnboardGuard | null): void {
+  onboardGuard = guard;
+}
 
 /** What a pasted link refers to, or a sentence saying why it cannot be used. */
 export function parseLink(link: string, entireProject = ""): Target | string {
@@ -94,7 +101,7 @@ async function originOf(clone: string): Promise<string | null> {
 
 function writeProjectFiles(clone: string, id: string, base: string, given: string[], desktopCommands: string[], inside = false, preview?: string, destinations?: Destination[]): string[] {
   const notes: string[] = [];
-  if (!existsSync(join(clone, CONFIG_FILE))) {
+  if (!findProjectFile(clone)) {
     // The owner's test command when one was given, else what the repository's own files say. A new
     // project has neither; its first candidate sets them (Line.submit asks the agent to).
     const build = detectBuild(clone, id, desktopCommands);
@@ -193,7 +200,7 @@ export class Onboard {
     };
     const checkout = join(this.config.onboard.clones, id);
     const pending = entry.steps.some(step => step.label === "Review setup on GitHub");
-    const ref = pending || !existsSync(join(checkout, CONFIG_FILE)) ? "origin/assembly-setup" : "HEAD";
+    const ref = pending || !findProjectFile(checkout) ? "origin/assembly-setup" : "HEAD";
     const result = testPreviewSetup(this.config, checkout, ref).then(({ commit, result }) => {
       finish("passed", `${result} · ${commit.slice(0, 7)}`);
     }, error => {
@@ -228,6 +235,10 @@ export class Onboard {
   private target(link: string, copyToEntire?: string): Target | string {
     const target = parseLink(link, copyToEntire);
     if (typeof target === "string") return target;
+    if (onboardGuard) {
+      const blocked = onboardGuard(target.id, copyToEntire ? undefined : githubRepository(link) ? "GitHub" : "Entire", ["read", "sync", "push", "review"]);
+      if (blocked !== null) return blocked;
+    }
     const existing = this.read(target.id);
     const source = githubRepository(link);
     if (existing && source && githubRepository(existing.link) && githubRepository(existing.link) !== source)
@@ -313,8 +324,8 @@ export class Onboard {
     let startRef = ref;
     if (pending.code === 0) {
       await gitOut(clone, "fetch", "--quiet", "origin", setupBranch);
-      const file = await git(clone, "show", `FETCH_HEAD:${CONFIG_FILE}`);
-      if (file.code !== 0 || JSON.parse(file.out).id !== target.id)
+      const raw = await readProjectFileAt(clone, "FETCH_HEAD");
+      if (raw === null || JSON.parse(raw).id !== target.id)
         throw new Error(notice("setup-branch-occupied", "I left the base branch as it was.", `The branch ${setupBranch} already exists without this project’s configuration.`, "Review the existing branch and give setup an unused branch name by renaming the existing branch."));
       if ((await git(clone, "merge-base", "--is-ancestor", "FETCH_HEAD", ref)).code !== 0) startRef = "FETCH_HEAD";
     }
@@ -324,7 +335,8 @@ export class Onboard {
       try {
         await gitOut(clone, "worktree", "add", "--quiet", "--detach", tree, startRef);
         writeProjectFiles(tree, target.id, base, given, [], inside, preview, destinations);
-        await gitOut(tree, "add", "--", CONFIG_FILE, ...(existsSync(join(tree, "AGENTS.md")) ? ["AGENTS.md"] : []));
+        const addedFiles = [...CONFIG_FILES, "AGENTS.md"].filter((path) => existsSync(join(tree, path)));
+        await gitOut(tree, "add", "--", ...addedFiles);
         if ((await git(tree, "diff", "--cached", "--quiet")).code !== 0) {
           await gitOut(tree, "commit", "--quiet", "-m", "Configure assembly checks and submission");
           await gitOut(tree, "push", "origin", `HEAD:refs/heads/${setupBranch}`);
@@ -465,7 +477,7 @@ export class Onboard {
     }
     notes.push(...writeProjectFiles(clone, target.id, base, given, Object.keys(catalog), inside, preview, destinations));
 
-    const setup = [CONFIG_FILE, "AGENTS.md", ".entire", ".claude/settings.json", ".codex/hooks.json"].filter((path) => existsSync(join(clone, path)));
+    const setup = [...CONFIG_FILES, "AGENTS.md", ".entire", ".claude/settings.json", ".codex/hooks.json"].filter((path) => existsSync(join(clone, path)));
     await git(clone, "add", "--", ...setup);
     const staged = (await git(clone, "diff", "--cached", "--quiet")).code !== 0;
     if (staged) {

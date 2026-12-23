@@ -26,8 +26,8 @@ import { Media } from "./media.ts";
 import { removeUnsentFeedbackFiles, type Downloads } from "./downloads.ts";
 import type { Entire } from "./entire.ts";
 import { detectBuild, detectChecks } from "./detect.ts";
-import { CONFIG_FILE, githubRepository, gitState, isArtifact, remoteKind, parseProject, readProject, worktreeTop, type GitState, type ProjectConfig } from "./project.ts";
-import { git, gitOut, run, tail } from "./run.ts";
+import { CONFIG_FILE, githubRepository, gitState, isArtifact, remoteKind, parseProject, readProject, readProjectAt, readProjectFileAt, worktreeTop, type GitState, type ProjectConfig } from "./project.ts";
+import { checkCommandGuard, git, gitOut, run, tail } from "./run.ts";
 import { checkNotice, checkOutput, runCheck } from "./checks.ts";
 import { attention, leftoverNotice, needsRepair, NEEDS, notInstalledNotice, runsSomething, stageLabel } from "./describe.ts";
 export { stageLabel } from "./describe.ts";
@@ -84,6 +84,30 @@ export class Line {
   agents: Agents;
   /** One decision at a time per candidate, so two taps cannot both merge. */
   private busy = new Map<string, Promise<unknown>>();
+  async worldLease(id: string, runNumber: number): Promise<(() => Promise<void>) | null> {
+    const release = this.store.lock(id);
+    if (!release) return null;
+    try {
+      const lease = await claimLock(this.pipelineLock(id, runNumber));
+      if (!lease) {
+        release();
+        return null;
+      }
+      return async () => {
+        try {
+          await lease.close();
+        } finally {
+          release();
+        }
+      };
+    } catch (error) {
+      release();
+      throw error;
+    }
+  }
+  worldBusy(id: string): boolean {
+    return this.busy.has(id) || this.running.has(id) || this.removing.has(id);
+  }
   /** Candidates whose trial installation is being removed before their build is cleared away. */
   private removing = new Set<string>();
   /** That work, so a process about to end can wait for it (`idle`). */
@@ -148,7 +172,9 @@ export class Line {
     let state: GitState;
     try {
       project = readProject(top);
-      if (!project) return { ok: false, message: `This repository has no assembly.json, so it is not on the line.` };
+      if (!project) return { ok: false, message: `This repository has no workshop.json or assembly.json, so it is not in the workshop.` };
+      const blocked = checkCommandGuard("git", ["-C", top, "fetch"], undefined) ?? checkCommandGuard("git", ["-C", top, "push"], undefined);
+      if (blocked !== null) return { ok: false, message: blocked };
       state = await gitState(top, project.base);
     } catch (error) {
       return { ok: false, message: String((error as Error).message) };
@@ -194,7 +220,7 @@ export class Line {
       };
     }
     const release = this.store.lock(candidate.id);
-    if (!release) return { ok: false, message: notice("candidate-busy", "I left this candidate\u2019s record as it was.", "Another operation holds its decision lock.", "Run the same assembly submit command after that operation finishes.") };
+    if (!release) return { ok: false, message: notice("candidate-busy", "I left this candidate\u2019s record as it was.", "Another operation holds its decision lock.", "Run the same wayfinder submit command after that operation finishes.") };
     try {
       const latest = this.store.get(candidate.id);
       if (latest && (latest.run !== candidate.run || TERMINAL.has(latest.stage) || latest.stage === "accepting"))
@@ -315,7 +341,7 @@ export class Line {
     let candidate = mine();
     if (!candidate) return;
     const limits = from === "checks" ? this.readLimits() : null;
-    const project = parseProject(await gitOut(candidate.checkout, "show", `${candidate.commit}:${CONFIG_FILE}`));
+    const project = await readProjectAt(candidate.checkout, candidate.commit);
     if (!(candidate = mine())) return;
     const baseRef = candidate.remote === "local" ? candidate.base : `origin/${candidate.base}`;
 
@@ -331,11 +357,11 @@ export class Line {
       if (earlierReport) this.downloads?.remove(earlierReport);
       const checked = project.checks.length ? await this.inSnapshot(revision, async (cwd) => {
         const base = await git(cwd, "rev-parse", "--verify", baseRef + "^{commit}");
-        const baseRecipe = base.code === 0 ? await git(cwd, "show", `${base.out}:${CONFIG_FILE}`) : null;
+        const baseRaw = base.code === 0 ? await readProjectFileAt(cwd, base.out) : null;
         let commandsChanged: boolean | undefined;
-        if (baseRecipe?.code === 0) {
+        if (baseRaw !== null) {
           try {
-            commandsChanged = JSON.stringify(parseProject(baseRecipe.out).checks) !== JSON.stringify(project.checks);
+            commandsChanged = JSON.stringify(parseProject(baseRaw).checks) !== JSON.stringify(project.checks);
           } catch {
             // A missing or unreadable base recipe leaves the comparison unknown.
           }
@@ -686,19 +712,23 @@ export class Line {
 
   // --- the owner's decisions ------------------------------------------------------------------
 
-  act(id: string, action: string, text = "", files: string[] = [], revision?: string, marks: Mark[] = [], images?: { data: string; mimeType: string }[], expected?: { round: number; lastFeedback: string }, intent: Intent = "change"): Promise<Outcome> {
+  act(id: string, action: string, text = "", files: string[] = [], revision?: string, marks: Mark[] = [], images?: { data: string; mimeType: string }[], expected?: { round: number; lastFeedback: string; valid?: () => boolean; agentId?: string; run?: number; project?: string }, intent: Intent = "change"): Promise<Outcome> {
     return this.decideLocked(id, async () => {
       const candidate = this.store.get(id);
-      if (expected && (!candidate || candidate.commit !== revision || candidate.round !== expected.round ||
+      if (expected && (!candidate ||
+          (expected.valid && (!expected.valid() || candidate.stage !== "ready" ||
+            candidate.agentId !== expected.agentId || candidate.run !== expected.run ||
+            candidate.project !== expected.project)) ||
+          candidate.commit !== revision || candidate.round !== expected.round ||
           (candidate.feedback?.at(-1)?.at ?? "") !== expected.lastFeedback)) return { ok: false, message: closedTrial };
       if (revision && candidate?.commit !== revision &&
           !(action === "feedback" && candidate?.replaces === revision))
         return { ok: false, message: notice("trial-revision-changed", "I left the trial record as it was.", "The card has moved past this revision.", "Open the current card and tell the agent which revision you tried.") };
       if (action === "keep") {
         if (!candidate || !expected || !text.trim() || text.length > 4000 || files.length || marks.length || images?.length)
-          return { ok: false, message: ["Things left as they were", "I kept the draft.", "Later holds one text note of up to 4,000 characters.", "Choose the words to keep.", "later-text-only"].join("\n\n") };
+          return { ok: false, message: ["Things left as they were", "I kept the draft.", "Each memo holds one text note of up to 4,000 characters.", "Choose the words to keep.", "later-text-only"].join("\n\n") };
         keep(this.config.data, candidate, text.trim());
-        return { ok: true, message: "Kept in Later." };
+        return { ok: true, message: "Saved to memos." };
       }
       return this.decide(id, action, text, files, revision, marks, images, intent);
     });
@@ -862,7 +892,7 @@ export class Line {
       if (native) proof = imagePath(native.image);
       if (!candidate || !proof || (!native && (!trialItem || !active)) || (!active && request.action !== "load")) {
         return { ok: false, message: notice(markupChangedCode, "I left the trial record as it was.",
-          "This proof is no longer taking markup.", "Open the current proof on the Line card.") };
+          "This proof is no longer taking markup.", "Open the current proof on the workshop card.") };
       }
       const draftFile = native ? join(draftFolder, capture + ".json") : join(folder, `markup-${round}-${item}-${side}${frame ? "-" + frame : ""}.json`);
       let saved = false;
@@ -1011,7 +1041,7 @@ export class Line {
         console.error("assembly markup:", error);
         return { ok: false, message: notice("markup-unavailable",
           saved ? "I saved your markup draft on the host." : "The draft remains as it was.",
-          "The assembly host could not confirm the markup request.", "Open the proof on the Line card to check the draft.") };
+          "The workshop host could not confirm the markup request.", "Open the proof on the workshop card to check the draft.") };
       }
     });
   }
@@ -1285,6 +1315,10 @@ export class Line {
   }
 
   private async accept(candidate: Candidate): Promise<Outcome> {
+    const blocked = checkCommandGuard("git", ["-C", candidate.checkout, "push", "origin", "HEAD:refs/heads/" + candidate.base], undefined)
+      ?? checkCommandGuard("git", ["-C", candidate.checkout, "fetch"], undefined)
+      ?? checkCommandGuard("git", ["-C", candidate.checkout, "merge"], undefined);
+    if (blocked !== null) return { ok: false, message: blocked };
     if (candidate.trialOnly) {
       // A record from the removed trial-only mode: publish its branch as its submission would have, then
       // accept it the way its checkout's origin calls for.
@@ -1486,7 +1520,10 @@ export class Line {
               this.store.save(candidate, false);
               this.occupy(candidate.project, candidate.id);
             }
-            return prepareBuild(tree, dir, setup, values, { ASSEMBLY_COMMIT: candidate.commit, ASSEMBLY_MODE: "trial", ASSEMBLY_CANDIDATE: candidate.id });
+            return prepareBuild(tree, dir, setup, values, {
+              WORKSHOP_COMMIT: candidate.commit, WORKSHOP_MODE: "trial", WORKSHOP_CANDIDATE: candidate.id,
+              ASSEMBLY_COMMIT: candidate.commit, ASSEMBLY_MODE: "trial", ASSEMBLY_CANDIDATE: candidate.id,
+            });
           });
           prepared = turn === BUSY ? { ok: false, message: busyNotice() } : turn;
         }
@@ -1760,7 +1797,10 @@ export class Line {
         const holder = this.occupant(candidate.project);
         if (holder && holder !== candidate.id) return "theirs";
         const removed = tree
-          ? await removeBuild(tree, dir, setup, { ASSEMBLY_COMMIT: made.commit, ASSEMBLY_MODE: "trial", ASSEMBLY_CANDIDATE: candidate.id })
+          ? await removeBuild(tree, dir, setup, {
+              WORKSHOP_COMMIT: made.commit, WORKSHOP_MODE: "trial", WORKSHOP_CANDIDATE: candidate.id,
+              ASSEMBLY_COMMIT: made.commit, ASSEMBLY_MODE: "trial", ASSEMBLY_CANDIDATE: candidate.id,
+            })
           : { ok: false, notes: "The built files it would run from are gone." };
         if (!removed.ok) return { notes: removed.notes };
         this.vacate(candidate.project);
@@ -1790,7 +1830,10 @@ export class Line {
       if (newer) {
         return { ok: false, passed: newer, message: notice("build-unavailable", "I left the installation as it was.", `A newer revision, ${newer.slice(0, 7)}, was accepted after this one.`, "Open that candidate to install the accepted version.") };
       }
-      return prepareBuild(tree, dir, setup, values, { ASSEMBLY_COMMIT: merged, ASSEMBLY_MODE: "accepted", ASSEMBLY_CANDIDATE: candidate.id });
+      return prepareBuild(tree, dir, setup, values, {
+        WORKSHOP_COMMIT: merged, WORKSHOP_MODE: "accepted", WORKSHOP_CANDIDATE: candidate.id,
+        ASSEMBLY_COMMIT: merged, ASSEMBLY_MODE: "accepted", ASSEMBLY_CANDIDATE: candidate.id,
+      });
     });
     return turn === BUSY ? { ok: false, message: busyNotice(), diagnostic: "Another installation or removal for this project had not finished." } : turn;
   }

@@ -78,16 +78,24 @@ function expand(path: string): string {
 }
 
 export function defaults(home = homedir(), packagedRepo?: string): Config {
-  const data = join(home, ".local/share/assembly");
+  const workshopData = join(home, ".local/share/workshop");
+  const legacyData = join(home, ".local/share/assembly");
+  const data = existsSync(workshopData) || !existsSync(legacyData) ? workshopData : legacyData;
   const source = import.meta.dirname ? resolve(import.meta.dirname, "../..") : "";
   const records = join(data, "onboarding");
   const legacyClones = join(home, "entire");
   const legacy = existsSync(records) && existsSync(legacyClones) && readdirSync(records).some(name =>
-    name.endsWith(".json") && existsSync(join(legacyClones, name.slice(0, -5), "assembly.json")));
+    name.endsWith(".json") && (existsSync(join(legacyClones, name.slice(0, -5), "workshop.json")) || existsSync(join(legacyClones, name.slice(0, -5), "assembly.json"))));
+  const workshopDeck = join(home, "Documents/workshop deck");
+  const legacyDeck = join(home, "Documents/assembly deck");
+  const deck = existsSync(workshopDeck) || !existsSync(legacyDeck) ? workshopDeck : legacyDeck;
+  const workshopKey = join(home, ".config/workshop/transcription.key");
+  const legacyKey = join(home, ".config/assembly/transcription.key");
+  const apiKeyFile = existsSync(workshopKey) || !existsSync(legacyKey) ? workshopKey : legacyKey;
 
   return {
     repo: packagedRepo ?? (source && existsSync(join(source, "paseo-plugin.json")) ? source : join(home, "entire/assembly")),
-    deck: join(home, "Documents/assembly deck"),
+    deck,
     buildInputs: {},
     data,
     // Hosts set up before reviewers were chosen from Paseo's providers keep the pair they ran with.
@@ -117,11 +125,17 @@ export function defaults(home = homedir(), packagedRepo?: string): Config {
     stageLimitsMinutes: { submitted: 15, checking: 45, reviewing: 45, building: 120, accepting: 20 },
     notifyThroughAgent: true,
     desktopNotify: false,
-    transcription: { enabled: true, baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini-transcribe", language: "en", apiKeyFile: join(home, ".config/assembly/transcription.key") },
+    transcription: { enabled: true, baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini-transcribe", language: "en", apiKeyFile },
   };
 }
 
-export function loadConfig(file = process.env.ASSEMBLY_CONFIG || join(homedir(), ".config/assembly/config.json"), packagedRepo?: string): Config {
+export function defaultConfigFile(home = homedir()): string {
+  const workshopFile = join(home, ".config/workshop/config.json");
+  const legacyFile = join(home, ".config/assembly/config.json");
+  return existsSync(workshopFile) || !existsSync(legacyFile) ? workshopFile : legacyFile;
+}
+
+export function loadConfig(file = process.env.WORKSHOP_CONFIG || process.env.ASSEMBLY_CONFIG || defaultConfigFile(), packagedRepo?: string): Config {
   const base = defaults(homedir(), packagedRepo);
   if (!existsSync(file)) return base;
   const given = JSON.parse(readFileSync(file, "utf8")) as Partial<Config>;

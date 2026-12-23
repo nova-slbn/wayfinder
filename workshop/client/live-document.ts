@@ -149,12 +149,18 @@ const inspector = String.raw`
 })();
 `;
 
+let runtimePrefixHook: ((html: string) => string) | null = null;
+
+export function setRuntimePrefix(hook: ((html: string) => string) | null): void {
+  runtimePrefixHook = hook;
+}
+
 export function liveDocument(html: string): string {
   const script = (code: string) => "<script>" + code.replace(/<\/script/gi, "<\\/script") + "</script>";
   const prelude = '<meta http-equiv="Content-Security-Policy" content="' + policy + '"><meta name="referrer" content="no-referrer">' +
     script(snapshotLibrary) + script(inspector);
   // Put the policy before every byte supplied by the trial, including documents with no head.
-  const inner = "<!doctype html>" + prelude + html.replace(/^\s*<!doctype[^>]*>/i, "");
+  const inner = "<!doctype html>" + prelude + (runtimePrefixHook ? runtimePrefixHook(html) : "") + html.replace(/^\s*<!doctype[^>]*>/i, "");
   // The parent frame's CSP also governs navigations of its child. The app cannot replace
   // this wrapper or leave its own frame for a network URL.
   const relay = `const child = document.querySelector("iframe");

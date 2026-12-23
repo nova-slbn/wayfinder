@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { MAX_LIVE_HTML } from "../../shared/markup.ts";
 import { notice } from "../../shared/notice.ts";
 import { buildArtifact } from "./artifact.ts";
-import { gitOut } from "./run.ts";
+import { git, gitOut } from "./run.ts";
 import { runCapped, withSlot } from "./slots.ts";
 import { parseProject, isArtifact, type ArtifactRecipe } from "./project.ts";
 import type { Config } from "./config.ts";
@@ -106,7 +106,8 @@ export async function verifyPreview(config: Config, file: string, check?: Previe
 /** Exercise a committed project without creating a candidate or installing a release. */
 export async function testPreviewSetup(config: Config, checkout: string, ref = "HEAD") {
   const commit = await gitOut(checkout, "rev-parse", "--verify", ref + "^{commit}");
-  const project = parseProject(await gitOut(checkout, "show", commit + ":assembly.json"));
+  const rawProject = await git(checkout, "show", commit + ":workshop.json");
+  const project = parseProject(rawProject.code === 0 ? rawProject.out : await gitOut(checkout, "show", commit + ":assembly.json"));
   const recipe = project.trial?.preview;
   const build = project.build;
   const outputs = isArtifact(build) ? build.outputs.filter(output => /\.html?$/i.test(output.path)) : [];
