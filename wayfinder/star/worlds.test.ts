@@ -18,11 +18,14 @@ const page = (over: Partial<Page> = {}): Page => ({ total: 30, rows: [row(1), ro
 
 describe("setting up a world", () => {
   it("sends only what the form says, and nothing a hidden field still holds", () => {
-    expect(w.onboarding({ ...w.blankSetup, link: " https://entire.com/nova/sleight " })).toEqual({ link: " https://entire.com/nova/sleight ", destinations: undefined, inside: false, preview: undefined, check: undefined, copyToEntire: undefined });
+    expect(w.onboarding({ ...w.blankSetup, link: " https://entire.com/nova/sleight " })).toEqual({ link: " https://entire.com/nova/sleight ", destinations: undefined, inside: false, preview: undefined, check: undefined, copyToEntire: undefined, mirror: true });
     const hidden = { ...w.blankSetup, link: "https://entire.com/x/y", destinations: ["host" as const], preview: "trial.html", copy: true, entire: "copy", check: " npm test " };
-    expect(w.onboarding(hidden)).toEqual({ link: hidden.link, destinations: ["host"], inside: false, preview: undefined, check: "npm test", copyToEntire: undefined });
+    expect(w.onboarding(hidden)).toEqual({ link: hidden.link, destinations: ["host"], inside: false, preview: undefined, check: "npm test", copyToEntire: undefined, mirror: true });
     const full = { ...hidden, link: "git@github.com:nova/sleight.git", destinations: ["workshop" as const, "host" as const], entire: " sleight " };
-    expect(w.onboarding(full)).toEqual({ link: full.link, destinations: ["workshop", "host"], inside: true, preview: "trial.html", check: "npm test", copyToEntire: "sleight" });
+    expect(w.onboarding(full)).toEqual({ link: full.link, destinations: ["workshop", "host"], inside: true, preview: "trial.html", check: "npm test", copyToEntire: "sleight", mirror: true });
+    expect(w.onboarding({ ...w.blankSetup, link: "https://entire.com/nova/miraeproof-app" }).mirror).toBeUndefined();
+    expect(w.onboarding({ ...w.blankSetup, link: "https://github.com/a/b" }).mirror).toBeUndefined();
+    expect(w.onboarding({ ...w.blankSetup, link: "https://entire.com/nova/sleight", mirror: false }).mirror).toBe(false);
   });
   it("asks for a link, and for a destination when a GitHub repository is copied", () => {
     expect(w.canSetUp(w.blankSetup)).toBe(false);
@@ -40,8 +43,8 @@ describe("setting up a world", () => {
     expect(w.toggleDestination(host, "host").destinations).toEqual([]);
   });
   it("retries with the world's own record", () => {
-    const p = project({ destinations: ["android"], inside: false, preview: "p.html", checks: ["npm test", "other"], copyToEntire: "s" });
-    expect(w.again(p)).toEqual({ link: p.link, destinations: ["android"], inside: false, preview: "p.html", check: "npm test", copyToEntire: "s" });
+    const p = project({ destinations: ["android"], inside: false, preview: "p.html", checks: ["npm test", "other"], copyToEntire: "s", mirror: true });
+    expect(w.again(p)).toEqual({ link: p.link, destinations: ["android"], inside: false, preview: "p.html", check: "npm test", copyToEntire: "s", mirror: true });
   });
   it("names a world's standing by what matters first", () => {
     expect(w.standing(project({ running: true, steps: [step("failed")] }))).toEqual({ word: "setting up…", tone: "busy" });
@@ -228,5 +231,9 @@ describe("destinations and permissions", () => {
     expect(w.rowFactOf(read)).toBe("Read / fetch · permitted");
     expect(w.policyUnread("sleight")).toMatch(/world-policy-read$/);
     expect(w.routesUnread("sleight")).toMatch(/world-route-read$/);
+    expect(w.mirrorUnread("sleight")).toMatch(/world-mirror-read$/);
+    expect(w.mirrorNote({ eligible: true, enabled: true, slug: "sleight", state: "ok", detail: "soundmap:5987503588" })).toBe("mirrored · soundmap:5987503588");
+    expect(w.mirrorNote({ eligible: true, enabled: false, slug: "sleight", state: "off", detail: "Not mirrored" })).toBe("off");
+    expect(w.mirrorNote({ eligible: false, enabled: false, state: "off", detail: "Not Entire" })).toBe("not eligible");
   });
 });

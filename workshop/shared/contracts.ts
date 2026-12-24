@@ -103,6 +103,7 @@ export const projectSchema = z.object({
   destinations: z.array(z.enum(DESTINATIONS)).optional(), inside: z.boolean().optional(), preview: z.string().optional(),
   trialCheck: z.object({ id: z.string(), state: z.enum(["checking", "passed", "failed"]), message: z.string() }).optional(),
   copyToEntire: z.string().optional(),
+  mirror: z.boolean().optional(),
   running: z.boolean(),
   confirmed: z.boolean(),
   updatedAt: z.string(),
@@ -122,7 +123,7 @@ export const listRpc = defineRpc({
 
 export const onboardRpc = defineRpc({
   name: "line.onboard",
-  input: z.object({ link: z.string(), destinations: z.array(z.enum(DESTINATIONS)).optional(), inside: z.boolean().optional(), preview: z.string().max(512).optional(), check: z.string().optional(), copyToEntire: z.string().optional() }),
+  input: z.object({ link: z.string(), destinations: z.array(z.enum(DESTINATIONS)).optional(), inside: z.boolean().optional(), preview: z.string().max(512).optional(), check: z.string().optional(), copyToEntire: z.string().optional(), mirror: z.boolean().optional() }),
   output: z.object({ ok: z.boolean(), message: z.string() }),
 });
 

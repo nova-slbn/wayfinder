@@ -84,6 +84,8 @@ try {
       import {openTrial,usage,deskUsage} from "./wayfinder/browser/serve.mjs";
       import {resolve} from "node:path";
       import { main, help } from "./wayfinder/evidence/cli";
+      import { defaultMirrorPaths, listMirrors, mirrorStatus, runMirrorSync, setMirror } from "./wayfinder/worlds/mirror";
+      const mirrorUsage = "  wayfinder mirror [list|enable ID|disable ID|sync [ID]]   manage private github.com/nova-slbn mirrors for Entire repos";
       const args=process.argv.slice(2);
       const json=args[0]==="--json" || args.at(-1)==="--json";
       if(json) args.splice(args[0]==="--json"?0:-1,1);
@@ -98,13 +100,50 @@ try {
       } else if(args[0]==="map"){
         const {data}=profile();
         await main(new Atlas(data,new Store(data),example,buildId),args.slice(1),json);
+      } else if(args[0]==="mirror"){
+        const root=resolve(import.meta.dirname,"../../..");
+        const config=profile(undefined,resolve(root,"delivery"));
+        const paths=defaultMirrorPaths(undefined,resolve(root,"delivery/tools/mirror.sh"));
+        const store=new Store(config.data);
+        const sub=args[1]??"list";
+        const target=args[2];
+        const findCheckout=id=>{
+          const roots=[...new Set(store.list().filter(t=>t.project===id).map(t=>t.checkout))];
+          return roots.length===1?roots[0]:resolve(config.onboard.clones,id);
+        };
+        if(["help","--help","-h"].includes(sub)){
+          if(json) console.log(JSON.stringify({ok:true,command:"mirror",data:{usage:mirrorUsage}}));
+          else console.log(mirrorUsage);
+        } else if(sub==="list"){
+          const mirrors=listMirrors(paths);
+          if(json) console.log(JSON.stringify({ok:true,command:"mirror",data:{mirrors}}));
+          else if(!mirrors.length) console.log("No repositories are opted into GitHub mirroring.");
+          else for(const m of mirrors) console.log(m.slug.padEnd(26)+"  ["+m.state.padEnd(7)+"]  "+m.entireProject.padEnd(10)+"  "+m.detail);
+        } else if(sub==="enable"||sub==="disable"){
+          if(!target){ console.error("mirror "+sub+" needs a repository id"); process.exitCode=1; }
+          else {
+            const st=await setMirror(target,findCheckout(target),sub==="enable",{syncNow:sub==="enable",bootstrap:true,paths});
+            if(json) console.log(JSON.stringify({ok:sub==="enable"?st.enabled:!st.enabled,command:"mirror",data:st}));
+            else console.log(target+": "+(st.enabled?"mirrored ("+st.state+": "+st.detail+")":st.detail));
+            if((sub==="enable"&&!st.enabled)||st.state==="error") process.exitCode=1;
+          }
+        } else if(sub==="sync"){
+          const res=await runMirrorSync(target,true,paths);
+          if(json) console.log(JSON.stringify({ok:res.ok,command:"mirror",data:res}));
+          else if(res.output) console.log(res.output);
+          if(!res.ok) process.exitCode=1;
+        } else {
+          const st=mirrorStatus(sub,findCheckout(sub),paths);
+          if(json) console.log(JSON.stringify({ok:true,command:"mirror",data:st}));
+          else console.log(sub+": "+(st.enabled?st.state+" · "+st.detail:st.detail));
+        }
       } else {
-        capabilities.commands.author.push("map","open","desk","trial");capabilities.trial=deskUsage;
+        capabilities.commands.author.push("map","open","desk","trial","mirror");capabilities.trial=deskUsage;
         capabilities.sketch=sketch; capabilities.open=usage;
-        capabilities.map=help;
-        if(!json && (!args.length||["help","--help","-h"].includes(args[0])))console.log(deskUsage+"\\n"+usage+"\\n"+help);
+        capabilities.map=help; capabilities.mirror=mirrorUsage;
+        if(!json && (!args.length||["help","--help","-h"].includes(args[0])))console.log(deskUsage+"\\n"+usage+"\\n"+help+"\\n"+mirrorUsage);
         launch("wayfinder");
-      }`, resolveDir:project, loader:"ts" },
+      }`,Target:`, resolveDir:project, loader:"ts" },
     bundle:true,format:"esm",platform:"node",target:"node22",loader:{".html":"text"},
     outfile:join(delivery,"runtime/cli/wayfinder.mjs")
   });
@@ -158,7 +197,8 @@ try {
       import {resolve} from "node:path";
       import { policy, guard as policyGuard, blocked as policyBlocked, denied as policyDenied } from "./wayfinder/worlds/policy";
       import { focus,projectTarget,fingerprint } from "./wayfinder/worlds/focus";
-      import { worldsRpc,focusRpc,routesRpc,policyRpc,createMapRpc,recordRpc,correctionRpc } from "./wayfinder/worlds/rpc";
+      import { defaultMirrorPaths, mirrorStatus, runMirrorSync, setMirror } from "./wayfinder/worlds/mirror";
+      import { worldsRpc,focusRpc,routesRpc,policyRpc,createMapRpc,recordRpc,correctionRpc,mirrorRpc } from "./wayfinder/worlds/rpc";
       import { guardedHistory,routes,record,workshopRecords } from "./wayfinder/worlds/store";
       import { registerLookup } from "./wayfinder/paseo/lookup.ts";
       export default function contribute(context) {
@@ -199,6 +239,16 @@ try {
             });
             context.handle(policyRpc, async input=>{
               return policy(profile(undefined,packagePath("delivery")).data,input,worldRoot(input.project));
+            });
+            context.handle(mirrorRpc, async input=>{
+              const paths=defaultMirrorPaths(undefined,packagePath("delivery/tools/mirror.sh"));
+              const root=worldRoot(input.project);
+              if(input.enable!==undefined) return setMirror(input.project,root,input.enable,{syncNow:true,bootstrap:true,paths});
+              if(input.sync){
+                const current=mirrorStatus(input.project,root,paths);
+                if(current.enabled&&current.slug) await runMirrorSync(current.slug,true,paths);
+              }
+              return mirrorStatus(input.project,root,paths);
             });
             context.handle(routesRpc, async input=>routes(profile(undefined,packagePath("delivery")).data,input));
             context.handle(focusRpc, (input,ctx)=>focus(profile(undefined,packagePath("delivery")).data,async()=>{

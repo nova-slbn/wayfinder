@@ -46,7 +46,7 @@ const USAGE = `wayfinder: the workshop (same trials as in Paseo)
   wayfinder launch ID                              start a candidate's build on this machine's desktop
   wayfinder status                                 check limits, Entire login, deck check, phone builds, free space
   wayfinder test-preview [--worktree PATH]          build and test the committed trial for this world in the workshop viewer
-  wayfinder onboard LINK [--destinations workshop,host,android] [--inside] [--preview FILE] [--check "command"] [--copy-to-entire PROJECT]       add a world to the workshop from its entire.com or github.com link;
+  wayfinder onboard LINK [--destinations workshop,host,android] [--inside] [--preview FILE] [--check "command"] [--copy-to-entire PROJECT] [--no-mirror]  add a world to the workshop from its entire.com or github.com link;
                                                   the test command is found in the repository when not given
   wayfinder projects                               the worlds set up so far and what is left for the owner
 
@@ -389,7 +389,8 @@ async function main(args: string[]): Promise<number> {
       const destinations = index < 0 ? undefined : rest[index + 1]?.split(",");
       if (index >= 0 && !destinationList(destinations)) return fail("--destinations needs distinct workshop, host or android entries");
       const defaults = destinationList(destinations) ? destinations : undefined;
-      const done = await new Onboard(config).run(rest[0], checks, destination, rest.includes("--inside") || !!preview || defaults?.includes("workshop"), preview, defaults);
+      const mirror = rest.includes("--no-mirror") ? false : rest.includes("--mirror") ? true : !/miraeproof/i.test(rest[0]);
+      const done = await new Onboard(config).run(rest[0], checks, destination, rest.includes("--inside") || !!preview || defaults?.includes("workshop"), preview, defaults, mirror);
       const stopped = done.trialCheck?.state === "failed" || done.steps.some(step => step.state === "failed");
       if (json) return emit(done, undefined, stopped ? 1 : 0, "project-setup-incomplete");
       printSetup(done);
@@ -415,7 +416,7 @@ function printSetup(entry: Onboarding): void {
     if (code) {
       const paragraphs = body.split("\n\n");
       const quote = (arg: string) => "'" + arg.replaceAll("'", "'\\''") + "'";
-      const args = [entry.link, ...(entry.destinations?.length ? ["--destinations", entry.destinations.join(",")] : []), ...(entry.inside ? ["--inside"] : []), ...(entry.preview ? ["--preview", entry.preview] : []), ...(entry.copyToEntire ? ["--copy-to-entire", entry.copyToEntire] : []),
+      const args = [entry.link, ...(entry.destinations?.length ? ["--destinations", entry.destinations.join(",")] : []), ...(entry.inside ? ["--inside"] : []), ...(entry.preview ? ["--preview", entry.preview] : []), ...(entry.copyToEntire ? ["--copy-to-entire", entry.copyToEntire] : []), ...(entry.mirror === false ? ["--no-mirror"] : []),
         ...(entry.checks ?? []).flatMap(check => ["--check", check])];
       console.log([...paragraphs, ...(step.url ? [step.url] : []), "wayfinder onboard " + args.map(quote).join(" "), code].join("\n\n"));
     } else console.log(`  ${step.state.padEnd(7)} ${step.label}: ${step.note}`);

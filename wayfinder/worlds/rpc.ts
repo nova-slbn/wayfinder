@@ -189,3 +189,22 @@ export const recordRpc = defineRpc({
   }),
   output: z.object({ lines: z.array(z.string()) }),
 });
+export const mirrorOutput = z.object({
+  eligible: z.boolean(),
+  enabled: z.boolean(),
+  slug: z.string().optional(),
+  entireProject: z.string().optional(),
+  state: z.enum(["ok", "waiting", "off", "error"]),
+  detail: z.string(),
+  lastRun: z.string().optional(),
+});
+export const mirrorRpc = defineRpc({
+  name: "wayfinder.mirror",
+  input: z.object({
+    project: request.shape.project,
+    enable: z.boolean().optional(),
+    sync: z.boolean().optional(),
+  }),
+  output: mirrorOutput,
+});
+export type MirrorState = z.infer<typeof mirrorOutput>;

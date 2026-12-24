@@ -422,7 +422,7 @@ export function contributeServer(server: PluginServerContext, options?: {
   });
   server.handle(settleFeedbackRpc, (input, { paseo }) =>
     lineFor(paseo).settleFeedback(input.id, input.token, input.outcome === "delivered"));
-  server.handle(onboardRpc, (input) => onboard.start(input.link, input.check ? [input.check] : [], input.copyToEntire, input.inside || input.destinations?.includes("workshop"), input.preview, input.destinations));
+  server.handle(onboardRpc, (input) => onboard.start(input.link, input.check ? [input.check] : [], input.copyToEntire, input.inside || input.destinations?.includes("workshop"), input.preview, input.destinations, input.mirror));
   server.handle(testTrialRpc, input => onboard.testTrial(input.id));
   server.handle(confirmProjectRpc, (input) => onboard.confirm(input.id));
   server.handle(useVersionRpc, async (input) => {

@@ -6,15 +6,18 @@ import type { Destination } from "../../workshop/shared/destinations.ts";
 import { notice, splitNotice } from "../../workshop/shared/notice.ts";
 import { terms } from "../../shared/terms";
 import { mapReview } from "../worlds/map-review";
-import { tasks, type Focus, type Page, type Policy, type PolicyInput, type Preference, type Query, type Receipt } from "../worlds/rpc";
+import { tasks, type Focus, type MirrorState, type Page, type Policy, type PolicyInput, type Preference, type Query, type Receipt } from "../worlds/rpc";
 
 // ---- setup ---------------------------------------------------------------
-export type Setup = { link: string; destinations?: Destination[]; preview: string; check: string; copy: boolean; entire: string };
+export type Setup = { link: string; destinations?: Destination[]; preview: string; check: string; copy: boolean; entire: string; mirror?: boolean };
 export const blankSetup: Setup = { link: "", preview: "", check: "", copy: false, entire: "" };
 export const isGitHub = (link: string) => /^(?:https?:\/\/github\.com\/|git@github\.com:)/i.test(link.trim());
+export const isEntireTarget = (s: Setup) => !!s.link.trim() && (!isGitHub(s.link) || s.copy);
+export const isMiraeproof = (s: Setup) => /miraeproof/i.test(s.link);
+export const mirrorEnabled = (s: Setup) => isEntireTarget(s) && !isMiraeproof(s) && (s.mirror ?? true);
 export const inside = (s: Setup) => s.destinations?.includes("workshop") ?? false;
 /** A changed link forgets the copy choice made for the earlier one. */
-export const relink = (s: Setup, link: string): Setup => ({ ...s, link, copy: false, entire: "" });
+export const relink = (s: Setup, link: string): Setup => ({ ...s, link, copy: false, entire: "", mirror: undefined });
 /** Undefined keeps the world's own setting; a list replaces it. */
 export const keepSetting = (s: Setup): Setup => ({ ...s, destinations: s.destinations === undefined ? [] : undefined });
 export const toggleDestination = (s: Setup, d: Destination): Setup => ({
@@ -29,6 +32,7 @@ export const onboarding = (s: Setup) => ({
   preview: (inside(s) && s.preview.trim()) || undefined,
   check: s.check.trim() || undefined,
   copyToEntire: isGitHub(s.link) && s.copy ? s.entire.trim() : undefined,
+  mirror: isEntireTarget(s) && !isMiraeproof(s) ? mirrorEnabled(s) : undefined,
 });
 /** Retrying sends what the world was set up with, never the open form. */
 export const again = (p: ProjectSetup) => ({
@@ -38,6 +42,7 @@ export const again = (p: ProjectSetup) => ({
   preview: p.preview,
   check: p.checks?.[0],
   copyToEntire: p.copyToEntire,
+  mirror: p.mirror,
 });
 export const linkNote = (s: Setup) =>
   isGitHub(s.link)
@@ -181,3 +186,8 @@ export const rowFactOf = (row: Rule) => OPERATION_WORDS[row.operation] + " · " 
 export const policing = (project: string, global: boolean, edit?: Edit): PolicyInput => ({ project, global, edit });
 export const policyUnread = (project: string) => `Repository settings\nI couldn't confirm the rules for ${project}.\nRefresh before editing.\nworld-policy-read`;
 export const POLICY_NOTE = "Wayfinder delivery only. Remote access and credentials unknown. Repository rules and owner approval still apply.";
+
+// ---- github mirror -------------------------------------------------------
+export const mirrorNote = (m?: MirrorState) =>
+  !m ? "" : !m.eligible ? "not eligible" : !m.enabled ? "off" : m.state === "ok" ? "mirrored · " + m.detail : m.state + " · " + m.detail;
+export const mirrorUnread = (project: string) => `GitHub mirror\nI couldn't confirm the mirror status for ${project}.\nReload before changing it.\nworld-mirror-read`;

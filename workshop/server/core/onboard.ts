@@ -5,8 +5,8 @@ import { notice, splitNotice } from "../../shared/notice.ts";
 // again continues where it stopped. Progress is one JSON file per project, which the screen reads.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { approveCodexHooks } from "./codex.ts";
 import { recipeAt } from "./deck.ts";
 import { detectBuild, detectChecks } from "./detect.ts";
@@ -29,6 +29,7 @@ export interface Onboarding {
   /** The owner said their own steps are done. */
   confirmed: boolean;
   copyToEntire?: string;
+  mirror?: boolean;
   checks?: string[];
   destinations?: Destination[];
   inside?: boolean;
@@ -249,25 +250,25 @@ export class Onboard {
   }
 
   /** Start in the background; the record says how far it got. */
-  start(link: string, checks: string[] = [], copyToEntire?: string, inside = false, preview?: string, destinations?: Destination[]): { ok: boolean; message: string } {
+  start(link: string, checks: string[] = [], copyToEntire?: string, inside = false, preview?: string, destinations?: Destination[], mirror?: boolean): { ok: boolean; message: string } {
     const target = this.target(link, copyToEntire);
     if (typeof target === "string") return { ok: false, message: target };
     if (preview && !previewPath(preview)) return { ok: false, message: previewPathNotice };
-    void this.run(link, checks, copyToEntire, inside, preview, destinations);
+    void this.run(link, checks, copyToEntire, inside, preview, destinations, mirror);
     return { ok: true, message: `Setting up ${target.id}. The steps appear under Projects.` };
   }
 
   /** Run every step to the end or to the first failure. */
-  async run(link: string, checks: string[] = [], copyToEntire?: string, inside = false, preview?: string, destinations?: Destination[]): Promise<Onboarding> {
+  async run(link: string, checks: string[] = [], copyToEntire?: string, inside = false, preview?: string, destinations?: Destination[], mirror?: boolean): Promise<Onboarding> {
     const target = this.target(link, copyToEntire);
     if (typeof target === "string")
       return { id: "", link, running: false, confirmed: false, steps: [{ label: "Repository", state: "failed", note: target }], updatedAt: new Date().toISOString() };
-    const entry: Onboarding = { id: target.id, link: link.trim(), copyToEntire, checks, inside, preview, destinations, running: true, confirmed: this.read(target.id)?.confirmed ?? false, steps: [], updatedAt: "" };
+    const entry: Onboarding = { id: target.id, link: link.trim(), copyToEntire, mirror, checks, inside, preview, destinations, running: true, confirmed: this.read(target.id)?.confirmed ?? false, steps: [], updatedAt: "" };
     this.active.add(target.id);
     this.save(entry);
     try {
       if (preview && !previewPath(preview)) throw new Error(previewPathNotice);
-      for await (const step of this.steps(target, checks.map((check) => check.trim()).filter(Boolean), inside, preview, destinations)) {
+      for await (const step of this.steps(target, checks.map((check) => check.trim()).filter(Boolean), inside, preview, destinations, mirror)) {
         entry.steps.push(step);
         this.save(entry);
         if (step.state === "failed") break;
@@ -521,7 +522,7 @@ export class Onboard {
     if (guarded.code !== 0) return;
   }
 
-  private async *steps(target: Target, given: string[], inside: boolean, preview?: string, destinations?: Destination[]): AsyncGenerator<Step> {
+  private async *steps(target: Target, given: string[], inside: boolean, preview?: string, destinations?: Destination[], mirror?: boolean): AsyncGenerator<Step> {
     const entire = (args: string[], cwd?: string, timeoutMs = 180000) => run("entire", args, { cwd, timeoutMs, env: { ACCESSIBLE: "1" } });
     const failed = (label: string, note: string): Step => ({ label, state: "failed", note });
     const clone = join(this.config.onboard.clones, target.id);
@@ -656,6 +657,38 @@ export class Onboard {
         yield approval.ok
           ? { label, state: approval.added ? "done" : "already", note: approval.note }
           : { label, state: "yours", note: approval.note };
+      }
+
+      // 10. Opt-in private backup mirror to github.com/nova-slbn/<id>.
+      if (mirror === true && !/miraeproof/i.test(target.id)) {
+        label = "GitHub mirror";
+        const entireProject = target.path.split("/")[2] ?? "";
+        if (entireProject) {
+          const remotes = (await git(clone, "remote")).out.split("\n").map((s) => s.trim()).filter(Boolean);
+          if (!remotes.includes("github")) {
+            await git(clone, "remote", "add", "github", `https://github.com/nova-slbn/${target.id}.git`);
+          }
+          await git(clone, "remote", "set-url", "--push", "github", "no_push");
+          const tsv = process.env.REPO_MIRROR_TSV || join(homedir(), ".local/share/repo-mirror/repos.tsv");
+          mkdirSync(dirname(tsv), { recursive: true, mode: 0o700 });
+          const existing = existsSync(tsv)
+            ? readFileSync(tsv, "utf8").split("\n").filter((line) => line.trim() && line.split("\t")[0] !== target.id)
+            : [];
+          existing.push(`${target.id}\t${clone}\t${entireProject}`);
+          existing.sort((a, b) => a.localeCompare(b));
+          const tmp = `${tsv}.${randomUUID()}.tmp`;
+          writeFileSync(tmp, `${existing.join("\n")}\n`, { mode: 0o644 });
+          renameSync(tmp, tsv);
+          const script = join(this.config.repo, "tools/mirror.sh");
+          if (existsSync(script)) {
+            const synced = await run(script, ["--bootstrap", "--only", target.id], { timeoutMs: 120000 });
+            yield synced.code === 0
+              ? { label, state: "done", note: `private mirror synced at github.com/nova-slbn/${target.id}` }
+              : { label, state: "yours", note: `registered for mirroring; first sync needs attention (${tail(synced.out, 2)})` };
+          } else {
+            yield { label, state: "done", note: `registered for mirroring to github.com/nova-slbn/${target.id}` };
+          }
+        }
       }
     }
     if (!project.checks.length && !project.untested) {

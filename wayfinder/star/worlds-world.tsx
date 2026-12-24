@@ -5,7 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { QueryField } from "./query";
 import { SaveState } from "./glyphs";
-import { choices, correctionRpc, createMapRpc, filters, focusRpc, hosts, policyRpc, recordRpc, routesRpc, worldsRpc, type Focus, type Page, type Policy, type Preference, type Query, type Receipt } from "../worlds/rpc";
+import { choices, correctionRpc, createMapRpc, filters, focusRpc, hosts, mirrorRpc, policyRpc, recordRpc, routesRpc, worldsRpc, type Focus, type MirrorState, type Page, type Policy, type Preference, type Query, type Receipt } from "../worlds/rpc";
 import { type } from "./ink";
 import { Group, Head, L, Says, Still, Verb, body, fact, field } from "./worlds-ink";
 import { projectHead, trialGap } from "./workshop-parts";
@@ -275,6 +275,75 @@ function Permissions({ project }: { project: string }) {
   );
 }
 
+function Mirror({ project }: { project: string }) {
+  const call = useRpc(mirrorRpc);
+  const [open, show] = useState(false);
+  const [busy, wait] = useState(true);
+  const [value, set] = useState<MirrorState>();
+  const [error, fail] = useState(false);
+  const ticket = useRef(0);
+  const load = async (input: { project: string; enable?: boolean; sync?: boolean }) => {
+    const mine = ++ticket.current;
+    wait(true);
+    fail(false);
+    try {
+      const next = await call(input);
+      if (mine !== ticket.current) return;
+      set(next);
+    } catch {
+      if (mine !== ticket.current) return;
+      fail(true);
+    } finally {
+      if (mine === ticket.current) wait(false);
+    }
+  };
+  useEffect(() => {
+    void load({ project });
+    return () => {
+      ticket.current++;
+    };
+  }, [project]);
+  return (
+    <View>
+      <Head word="github mirror" open={open} note={error ? "unconfirmed" : w.mirrorNote(value)} onPress={() => show(!open)} />
+      {open && (
+        <>
+          {error && (
+            <>
+              <Says text={w.mirrorUnread(project)} tone={L.open} />
+              <Verb label="reload" disabled={busy} onPress={() => void load({ project })} />
+            </>
+          )}
+          {!value && !error && busy && <Still says="Reading mirror status" />}
+          {value && (
+            <>
+              {value.eligible && value.slug && (
+                <Text selectable style={{ ...fact, color: L.text }}>github.com/nova-slbn/{value.slug} (private backup)</Text>
+              )}
+              <Text style={{ ...fact, color: value.state === "ok" ? L.works : value.state === "error" ? L.open : L.quiet }}>
+                {value.enabled ? `${value.state} · ${value.detail}` : value.detail}
+              </Text>
+              {!!value.lastRun && <Text style={fact}>last run · {value.lastRun}</Text>}
+              {value.eligible && (
+                <Group>
+                  {value.enabled ? (
+                    <>
+                      <Verb label={busy ? "syncing…" : "sync now"} tone={L.accent} disabled={busy} onPress={() => void load({ project, sync: true })} />
+                      <Verb label="disable mirror" disabled={busy} onPress={() => void load({ project, enable: false })} />
+                    </>
+                  ) : (
+                    <Verb label={busy ? "enabling…" : "enable mirror"} tone={L.accent} disabled={busy} onPress={() => void load({ project, enable: true })} />
+                  )}
+                </Group>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
 export function World({ project, setup, openTrial, onRevision }: { project: string; setup: ReactNode; openTrial(id: string): void; onRevision(revision: string): void }) {
   const call = useRpc(worldsRpc);
   const createMap = useRpc(createMapRpc);
@@ -345,6 +414,7 @@ export function World({ project, setup, openTrial, onRevision }: { project: stri
       )}
       <Destinations project={project} />
       <Permissions project={project} />
+      <Mirror project={project} />
       <Head word="trial history" note={page ? w.range(page, q) : ""} />
       <QueryField value={search} change={write} label="Find trials" placeholder="Title, branch, revision or agent" run={run} busy={busy} maxLength={200} style={field}/>
       <Group>

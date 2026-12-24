@@ -37,6 +37,11 @@ function probe(){
 function links(){
  ln -s "$1/bin/wayfinder" "$bins/.wayfinder-$$"
  mv -Tf "$bins/.wayfinder-$$" "$bins/wayfinder"
+ if [[ -f "$1/delivery/tools/mirror.sh" ]]; then
+   mkdir -p "$HOME/.local/share/repo-mirror"
+   ln -s "$1/delivery/tools/mirror.sh" "$HOME/.local/share/repo-mirror/.mirror.sh-$$"
+   mv -Tf "$HOME/.local/share/repo-mirror/.mirror.sh-$$" "$HOME/.local/share/repo-mirror/mirror.sh"
+ fi
 }
 function path_for(){ jq -r --arg id "$1" '.plugins[$id].path // ""' "$config"; }
 function install_release(){

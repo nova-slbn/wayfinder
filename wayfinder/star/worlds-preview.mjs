@@ -20,7 +20,7 @@ const { outputFiles, metafile } = await build({
         stage:stages[i%4],revision:hex("4c89f0",i+1).split("").reverse().join(""),round:1+i%3,branch:"trial/"+(i+1),agent:"fixture agent "+(i%3+1),
         updated:"2026-12-"+String(17-i%9).padStart(2,"0")+"T10:00:00Z",remote:i%2?"GitHub":"Entire",dependency:i===3?"trial-1":"",pin:hex("b",i),archivePin:hex("c",i),
         signals:i===4?"possibly stale":"",dependents:i===0?"trial-4":"",archived:i>=26,eligible:i%4!==0||i>=26,stale:i===4}));
-      const state={map:false,routes:{first:"Auto",fallback:"Auto"},rules:{},version:1,attempt:0};
+      const state={map:false,routes:{first:"Auto",fallback:"Auto"},rules:{},version:1,attempt:0,mirrors:{sleight:true}};
       const finding=JSON.stringify([{station:"intake",evidence:"form.ts:12 reads the query, not the form.",method:"Reads the query string."},{station:"unknown-station",evidence:"No such station in this map.",method:"Remove it."}]);
       trial.projects=[
         {id:"sleight",link:"https://entire.com/fixture/sleight",running:false,confirmed:true,updatedAt:"2026-12-17T10:00:00Z",destinations:["workshop"],inside:true,
@@ -66,6 +66,13 @@ const { outputFiles, metafile } = await build({
         "wayfinder.create_world_map":()=>{ if(trial.fail) return {created:false}; state.map=true; return {created:true}; },
         "wayfinder.correct_map":()=>({done:!trial.fail}),
         "wayfinder.trial_record":({pin})=>({lines:trial.fail?[]:["record · "+pin.slice(-4),"checks passed · review clean","submitted 2026-12-10 09:00"]}),
+        "wayfinder.mirror":({project,enable})=>{
+          if(trial.fail) throw Error("offline");
+          if(project!=="sleight") return slow({eligible:false,enabled:false,state:"off",detail:"Not an Entire-backed repository"});
+          if(enable!==undefined) state.mirrors[project]=enable;
+          const enabled=!!state.mirrors[project];
+          return slow({eligible:true,enabled,slug:project,entireProject:"nova",state:enabled?"ok":"off",detail:enabled?"soundmap:5987503588":"Not mirrored to github.com/nova-slbn",lastRun:"2026-12-24T19:00:00Z"});
+        },
         "line.onboard":({link,destinations,inside,preview,check,copyToEntire})=>{
           if(trial.fail) throw Error("offline");
           const id=link.trim().split("/").pop().replace(/\\.git$/,"");

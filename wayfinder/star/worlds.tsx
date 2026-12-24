@@ -142,6 +142,14 @@ export function Worlds({ active, openTrial }: { surface: Surface; active: boolea
         </>
       )}
       {!!w.linkNote(form) && <Text style={{ ...body, color: L.quiet }}>{w.linkNote(form)}</Text>}
+      {w.isEntireTarget(form) && !w.isMiraeproof(form) && (
+        <Check
+          label="mirror to nova-slbn on github"
+          on={w.mirrorEnabled(form)}
+          disabled={adding}
+          onPress={() => edit({ ...form, mirror: !w.mirrorEnabled(form) })}
+        />
+      )}
       <Head word="default open destinations" />
       <Check label="keep world setting (automatic for new worlds)" on={form.destinations === undefined} disabled={adding} onPress={() => edit(w.keepSetting(form))} />
       {DESTINATIONS.map((d) => (
