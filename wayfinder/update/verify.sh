@@ -38,7 +38,7 @@ id=$(jq -er '[.plugins|to_entries[]|select((.key=="wayfinder" or .key=="wayfinde
 old=$(jq -er --arg id "$id" '.plugins[$id].path' ~/.paseo/config.json)
 [[ "$old" == "$base"/*/package ]]
 previous=$(jq -er .conversation.revision "$old/provenance.json")
-workshop=$(jq -er '.workshop.revision // .assembly.revision' "$old/provenance.json")
+workshop=$(jq -er .workshop.revision "$old/provenance.json")
 jq -e --arg identity "$previous:$workshop" '.conversation.clean and .packageIdentity==$identity' "$old/provenance.json"
 if [[ -n "${result:-}" ]]; then
   test "$old" = "${expected[1]}"

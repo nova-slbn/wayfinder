@@ -37,7 +37,6 @@ function probe(){
 function links(){
  ln -s "$1/bin/wayfinder" "$bins/.wayfinder-$$"
  mv -Tf "$bins/.wayfinder-$$" "$bins/wayfinder"
- rm -f "$bins/assembly"
 }
 function path_for(){ jq -r --arg id "$1" '.plugins[$id].path // ""' "$config"; }
 function install_release(){
