@@ -29,7 +29,7 @@ while :; do
     if flock -n 9; then break 2; fi
     i=$((i + 1))
   done
-  [ -n "$waited" ] || { echo "assembly: waiting for one of $slots check slots on this machine"; waited=1; }
+  [ -n "$waited" ] || { echo "workshop: waiting for one of $slots check slots on this machine"; waited=1; }
   sleep 5
 done
 scoped=
@@ -52,7 +52,7 @@ LC_ALL=C timeout --verbose --kill-after=30 "$limit" sh -c '
   if [ -n "$1" ]; then export LC_ALL="$1"; else unset LC_ALL; fi
   shift
   exec "$@"
-' assembly-command "$original_locale" "$@" \
+' workshop-command "$original_locale" "$@" \
   9>&- 8>&2 2>"$token.timeout" </dev/null &
 child=$!
 stop() { kill -TERM -"$child" 2>/dev/null; kill -TERM "$child" 2>/dev/null; sweep; }
@@ -124,7 +124,7 @@ export async function runCheck(config: Config, check: string, cwd: string,
   mkdirSync(join(folder, "runs"), { recursive: true });
   const id = randomUUID();
   const token = join(folder, "runs", id);
-  const unit = `assembly-check-${id}`;
+  const unit = `workshop-check-${id}`;
   const seconds = Math.max(1, Math.round(config.checksTimeoutMinutes * 60));
   const read = (suffix: string) => {
     try { return readFileSync(token + suffix, "utf8").trim(); } catch { return ""; }
@@ -138,7 +138,7 @@ export async function runCheck(config: Config, check: string, cwd: string,
     }
   }, everyMs);
   try {
-    const done = await run("sh", ["-c", GATE, "assembly-check", check, String(Math.max(1, Math.floor(slots))), folder,
+    const done = await run("sh", ["-c", GATE, "workshop-check", check, String(Math.max(1, Math.floor(slots))), folder,
       memoryMax, memorySwapMax, String(nice), `${seconds}s`, unit, token, String(process.pid)], {
       cwd,
       // A backstop only: the check's own time limit is enforced inside, from when it has a slot.
@@ -166,7 +166,7 @@ export async function runCheck(config: Config, check: string, cwd: string,
 
 export function checkNotice(id: string, commit: string, failure: { code: string; cause: string }): string {
   return notice(failure.code, `A check failed on ${commit.slice(0, 7)}. I left the base branch as it was.`,
-    failure.cause, `Read the check output with assembly show ${id}.`);
+    failure.cause, `Read the check output with wayfinder show ${id}.`);
 }
 
 const FAILURE = /^(FAIL\b|FAILED\b|ERROR\b|Error:|Traceback |AssertionError|not ok\b|✖)/;

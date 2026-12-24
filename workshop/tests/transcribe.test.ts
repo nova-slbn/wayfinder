@@ -7,7 +7,7 @@ import { loadConfig } from "../server/core/config.ts";
 import { transcribe } from "../server/core/transcribe.ts";
 
 test("speech requests specify English for existing configs and honor explicit language choices", async t => {
-  const dir = mkdtempSync(join(tmpdir(), "assembly-speech-"));
+  const dir = mkdtempSync(join(tmpdir(), "workshop-speech-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const clip = join(dir, "recording.webm");
   const configFile = join(dir, "config.json");

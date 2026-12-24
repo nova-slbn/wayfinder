@@ -158,7 +158,7 @@ class Marks(QtCore.QObject):
         super().__init__(app)
         self.path, self.identity = path, identity
         self.path.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self.attempt = os.environ.get("ASSEMBLY_MARKS_ATTEMPT")
+        self.attempt = os.environ.get("WORKSHOP_MARKS_ATTEMPT")
         self.frozen = None
         self.history = None
         # attach(app) may run before the app constructs its first window. Observe
@@ -215,7 +215,7 @@ class Marks(QtCore.QObject):
     def app_status(self):
         for window in W.QApplication.topLevelWidgets():
             if isinstance(window, W.QMainWindow):
-                window.statusBar().showMessage(f"Mark saved · {len(self.records())} marks · Open Trial marks on the assembly card to draw or record", 8000)
+                window.statusBar().showMessage(f"Mark saved · {len(self.records())} marks · Open Trial marks on the workshop card to draw or record", 8000)
 
     def capture(self, target=None):
         if self.frozen and self.frozen.isVisible():
@@ -279,7 +279,7 @@ class Marks(QtCore.QObject):
                 note.setText(rec["note"])
         choices.currentIndexChanged.connect(show)
         show(choices.currentIndex())
-        guidance = W.QLabel("Open Trial marks on this build’s assembly card to draw on a frame, record a comment or send it.")
+        guidance = W.QLabel("Open Trial marks on this build’s workshop card to draw on a frame, record a comment or send it.")
         guidance.setWordWrap(True)
         layout.addWidget(guidance)
         export = W.QPushButton("Export a copy…")
@@ -309,8 +309,8 @@ class Marks(QtCore.QObject):
     def install_controls(self, window, verify=True):
         bar = window.statusBar()
         for name, label, shortcut, action in (
-            ("assemblyMarkScreen", "Mark screen", "Ctrl+Alt+M", lambda: self.capture(window)),
-            ("assemblyMarks", "Marks", "Ctrl+Alt+Shift+M", self.show_history),
+            ("workshopMarkScreen", "Mark screen", "Ctrl+Alt+M", lambda: self.capture(window)),
+            ("workshopMarks", "Marks", "Ctrl+Alt+Shift+M", self.show_history),
         ):
             button = bar.findChild(W.QPushButton, name)
             if button is None:
@@ -334,7 +334,7 @@ class Marks(QtCore.QObject):
                     (Path(self.attempt) / "ready").touch(exist_ok=False)
                     self.attempt = None
             except Exception:
-                if os.environ.get("ASSEMBLY_MARKS_ATTEMPT"):
+                if os.environ.get("WORKSHOP_MARKS_ATTEMPT"):
                     os.write(2, b"native-marks-required\n")
                     os._exit(1)
                 raise
@@ -346,17 +346,17 @@ class Marks(QtCore.QObject):
 
 def attach(app):
     """Called once by a participating Qt entry before its event loop starts."""
-    if not hasattr(app, "assembly_marks"):
+    if not hasattr(app, "workshop_marks"):
         identity = dict(
-            project=os.environ["ASSEMBLY_MARKS_PROJECT"],
-            revision=os.environ["ASSEMBLY_MARKS_REVISION"],
-            round=int(os.environ["ASSEMBLY_MARKS_ROUND"]),
+            project=os.environ["WORKSHOP_MARKS_PROJECT"],
+            revision=os.environ["WORKSHOP_MARKS_REVISION"],
+            round=int(os.environ["WORKSHOP_MARKS_ROUND"]),
         )
-        app.assembly_marks = Marks(app, Path(os.environ["ASSEMBLY_QT_MARKS_DIR"]), identity)
+        app.workshop_marks = Marks(app, Path(os.environ["WORKSHOP_QT_MARKS_DIR"]), identity)
 
-    if os.environ.get("ASSEMBLY_MARKS_ATTEMPT"):
+    if os.environ.get("WORKSHOP_MARKS_ATTEMPT"):
         windows = [w for w in app.topLevelWidgets() if isinstance(w, W.QMainWindow)]
         if any(w.isVisible() for w in app.topLevelWidgets()):
             raise RuntimeError("native-marks-required")
         for window in windows:
-            app.assembly_marks.install_controls(window, verify=False)
+            app.workshop_marks.install_controls(window, verify=False)

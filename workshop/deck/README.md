@@ -1,3 +1,3 @@
-# assembly deck
+# workshop deck
 
-Desktop builds made by the assembly plugin for Paseo. See `AGENTS.md`.
+Desktop builds made by the workshop plugin for Paseo. See `AGENTS.md`.

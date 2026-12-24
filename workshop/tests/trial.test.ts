@@ -18,7 +18,7 @@ import { chooseReviewer } from "../server/core/reviewer.ts";
 import { Store, type Candidate } from "../server/core/store.ts";
 import { derivedForm, parseMark, planTrial, trialFromArgs, type TrialInput } from "../server/core/trial.ts";
 
-const root = mkdtempSync(join(tmpdir(), "assembly-trial-"));
+const root = mkdtempSync(join(tmpdir(), "workshop-trial-"));
 let config: Config;
 let store: Store;
 let downloads: Downloads;
@@ -44,7 +44,7 @@ function line(): Line {
 function project(name: string, extra: Record<string, unknown> = {}): string {
   const repo = join(root, name);
   mkdirSync(repo);
-  writeFileSync(join(repo, "assembly.json"), JSON.stringify({ id: name, checks: ["true"], review: false, build: null, ...extra }));
+  writeFileSync(join(repo, "workshop.json"), JSON.stringify({ id: name, checks: ["true"], review: false, build: null, ...extra }));
   writeFileSync(join(repo, "README.md"), "# Title\n\nThe old opening line.\n\nA second paragraph.\n");
   sh(repo, "git init -q -b main && git add -A && git -c user.name=t -c user.email=t@t commit -q -m first");
   return repo;
@@ -67,7 +67,7 @@ async function submit(l: Line, tree: string, trial?: TrialInput): Promise<{ ok: 
 
 before(async () => {
   config = { ...defaults(root), reviewers: { default: "stand-in/reviewer" } };
-  config.repo = join(root, "assembly");
+  config.repo = join(root, "workshop");
   config.data = join(root, "data");
   config.deck = join(root, "deck");
   config.notifyThroughAgent = false;
@@ -94,10 +94,10 @@ test("an older project's form follows from what its build can show", () => {
   assert.equal(derivedForm({ command: ["make"], outputs: [{ path: "dist/app.zip" }] }), "run");
 });
 
-test("assembly.json takes a trial form and refuses an unknown one", () => {
+test("workshop.json takes a trial form and refuses an unknown one", () => {
   const repo = project("form-check", { trial: { form: "looks" } });
   assert.equal(readProject(repo)!.trial?.form, "looks");
-  writeFileSync(join(repo, "assembly.json"), JSON.stringify({ id: "form-check", trial: { form: "watch" } }));
+  writeFileSync(join(repo, "workshop.json"), JSON.stringify({ id: "form-check", trial: { form: "watch" } }));
   assert.throws(() => readProject(repo), /"trial" must be/);
 });
 
@@ -226,7 +226,7 @@ test("a reviewer is chosen from the project, the config, then Paseo's available 
   assert.equal(chooseReviewer("claude/opus", undefined, {}, ["claude", "codex"]), "codex", "another family when there is one");
   assert.equal(chooseReviewer("claude/opus", undefined, {}, ["claude"]), "claude");
   assert.equal(chooseReviewer("claude/opus", undefined, {}, []), null);
-  const fresh = mkdtempSync(join(tmpdir(), "assembly-fresh-"));
+  const fresh = mkdtempSync(join(tmpdir(), "workshop-fresh-"));
   assert.deepEqual(defaults(fresh).reviewers, {}, "a fresh installation names no reviewer of its own");
   rmSync(fresh, { recursive: true, force: true });
 });

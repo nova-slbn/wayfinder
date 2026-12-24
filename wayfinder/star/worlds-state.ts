@@ -12,7 +12,7 @@ import { tasks, type Focus, type Page, type Policy, type PolicyInput, type Prefe
 export type Setup = { link: string; destinations?: Destination[]; preview: string; check: string; copy: boolean; entire: string };
 export const blankSetup: Setup = { link: "", preview: "", check: "", copy: false, entire: "" };
 export const isGitHub = (link: string) => /^(?:https?:\/\/github\.com\/|git@github\.com:)/i.test(link.trim());
-export const inside = (s: Setup) => s.destinations?.includes("assembly") ?? false;
+export const inside = (s: Setup) => s.destinations?.includes("workshop") ?? false;
 /** A changed link forgets the copy choice made for the earlier one. */
 export const relink = (s: Setup, link: string): Setup => ({ ...s, link, copy: false, entire: "" });
 /** Undefined keeps the world's own setting; a list replaces it. */
@@ -129,7 +129,7 @@ export const another = (r: Receipt) => (r.attempt ?? 0) + 1;
 
 // ---- map -----------------------------------------------------------------
 export const mapFact = (page: Page) => (page.review?.scope ?? "Map") + " · revision status only · accuracy unverified";
-export const mapUnmade = (project: string) => `Map unavailable\nI couldn't confirm a new map for ${project}.\nCheck the committed assembly.json and any existing map.\nworld-map-create`;
+export const mapUnmade = (project: string) => `Map unavailable\nI couldn't confirm a new map for ${project}.\nCheck the committed workshop.json and any existing map.\nworld-map-create`;
 export const mapUnchanged = (project: string) => `Map review\nI couldn't confirm this update for ${project}.\nRefresh the map and check the journal.\nworld-map-update`;
 export type Finding = ReturnType<typeof mapReview.parse>[number];
 /** A review answer is a list of discrepancies, or prose to show as written. */

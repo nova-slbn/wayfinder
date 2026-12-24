@@ -56,7 +56,7 @@ const RULES = [
   "This project uses Wayfinder Workshop for changes. Follow its repository instructions.",
   "Work on your own branch; never commit to, push or merge the base branch. When the change is complete and",
   "committed, hand it over once with `wayfinder submit --title \"...\" --summary \"...\"` run in your worktree: the workshop runs",
-  "the checks in `workshop.json` (or `assembly.json`), an independent review and a trial build, and the owner accepts or rejects it. Resubmit for requested changes",
+  "the checks in `workshop.json`, an independent review and a trial build, and the owner accepts or rejects it. Resubmit for requested changes",
   "and failed checks. Answer questions, observations and experiments in chat. Say how the owner should try it: `--form` (run, device, host,",
   "data, looks, words or evidence) and an `--item \"what to try => what should happen\"` for each thing to try, with",
   "`--proof FILE` where the form needs one (`wayfinder help` lists the flags). Never run `wayfinder accept`, `wayfinder reject` or",
@@ -110,14 +110,14 @@ function writeProjectFiles(clone: string, id: string, base: string, given: strin
     const recipe = preview ? { path: preview } : discoverPreview(clone, inside);
     if (inside || (recipe && !destinations)) {
       project.trial = { form: "run", inside: true, ...(recipe ? { preview: recipe } : {}) };
-      notes.push(recipe ? `Inside assembly from ${recipe.path}` : "Inside assembly from the candidate’s live HTML proof");
+      notes.push(recipe ? `Inside workshop from ${recipe.path}` : "Inside workshop from the candidate’s live HTML proof");
     }
     if (destinations) project.trial = { ...project.trial, ...(recipe ? { preview: recipe } : {}), destinations };
     writeFileSync(join(clone, CONFIG_FILE), `${JSON.stringify(project, null, 2)}\n`);
     notes.push(`${CONFIG_FILE} (${build ? ("deck" in build ? "desktop build" : "phone build") : "no build"}; ${
       checks.length ? `checks: ${checks.join(" ; ")}${given.length ? "" : ", found in the repository"}` : "no checks yet"})`);
     // Agents the line cannot reach through Paseo or hooks (hermes, any other) read the repository's
-    // own instructions, so the rules go there too. Only together with a new assembly.json: a project
+    // own instructions, so the rules go there too. Only together with a new workshop.json: a project
     // already on the line changes its instructions through the line.
     const agentsFile = join(clone, "AGENTS.md");
     const present = existsSync(agentsFile) ? readFileSync(agentsFile, "utf8") : "";
@@ -141,7 +141,7 @@ function writeProjectFiles(clone: string, id: string, base: string, given: strin
     if (JSON.stringify(old) !== JSON.stringify(trial)) {
       existing.trial = trial;
       writeFileSync(file, JSON.stringify(existing, null, 2) + "\n");
-      notes.push(destinations ? "Updated trial destinations" : "Review inside assembly");
+      notes.push(destinations ? "Updated trial destinations" : "Review inside workshop");
     }
   }
   return notes;
@@ -200,7 +200,7 @@ export class Onboard {
     };
     const checkout = join(this.config.onboard.clones, id);
     const pending = entry.steps.some(step => step.label === "Review setup on GitHub");
-    const ref = pending || !findProjectFile(checkout) ? "origin/assembly-setup" : "HEAD";
+    const ref = pending || !findProjectFile(checkout) ? "origin/workshop-setup" : "HEAD";
     const result = testPreviewSetup(this.config, checkout, ref).then(({ commit, result }) => {
       finish("passed", `${result} · ${commit.slice(0, 7)}`);
     }, error => {
@@ -274,7 +274,7 @@ export class Onboard {
       }
     } catch (error) {
       const reason = String((error as Error).message ?? error);
-      if (!splitNotice(reason).code) console.error("assembly onboarding", target.id, reason);
+      if (!splitNotice(reason).code) console.error("workshop onboarding", target.id, reason);
       entry.steps.push({ label: "Stopped", state: "failed", note: splitNotice(reason).code ? reason :
         notice("setup-stopped", `Setup stopped for ${target.id}. Completed steps are listed above.`,
           "The next setup operation did not complete. The host log has its diagnostic.",
@@ -284,7 +284,7 @@ export class Onboard {
       entry.running = false;
       this.save(entry);
     }
-    if ((inside || preview || entry.steps.some(step => step.label === "Trial setup" && step.note.startsWith("Inside assembly"))) &&
+    if ((inside || preview || entry.steps.some(step => step.label === "Trial setup" && step.note.startsWith("Inside workshop"))) &&
         !entry.steps.some(step => step.state === "failed")) {
       this.testTrial(target.id);
       await this.trialChecks.get(target.id);
@@ -318,7 +318,7 @@ export class Onboard {
         (!preview || configured.trial.preview?.path === preview) &&
         (configured.trial.preview || !discoverPreview(clone, true))))) return;
 
-    const setupBranch = "assembly-setup";
+    const setupBranch = "workshop-setup";
     const pending = await git(clone, "ls-remote", "--exit-code", "origin", `refs/heads/${setupBranch}`);
     if (pending.code !== 0 && pending.code !== 2) throw new Error(notice("setup-branch-unreadable", "I left the setup branch as it was.", "Git could not list the remote setup branch.", "Check repository access and retry setup."));
     let startRef = ref;
@@ -330,7 +330,7 @@ export class Onboard {
       if ((await git(clone, "merge-base", "--is-ancestor", "FETCH_HEAD", ref)).code !== 0) startRef = "FETCH_HEAD";
     }
     if (pending.code !== 0 || inside || preview || destinations) {
-      const temp = mkdtempSync(join(tmpdir(), "assembly-github-"));
+      const temp = mkdtempSync(join(tmpdir(), "workshop-github-"));
       const tree = join(temp, "setup");
       try {
         await gitOut(clone, "worktree", "add", "--quiet", "--detach", tree, startRef);
@@ -338,7 +338,7 @@ export class Onboard {
         const addedFiles = [...CONFIG_FILES, "AGENTS.md"].filter((path) => existsSync(join(tree, path)));
         await gitOut(tree, "add", "--", ...addedFiles);
         if ((await git(tree, "diff", "--cached", "--quiet")).code !== 0) {
-          await gitOut(tree, "commit", "--quiet", "-m", "Configure assembly checks and submission");
+          await gitOut(tree, "commit", "--quiet", "-m", "Configure workshop checks and submission");
           await gitOut(tree, "push", "origin", `HEAD:refs/heads/${setupBranch}`);
         }
       } finally {
@@ -478,7 +478,7 @@ export class Onboard {
     await git(clone, "add", "--", ...setup);
     const staged = (await git(clone, "diff", "--cached", "--quiet")).code !== 0;
     if (staged) {
-      const committed = await git(clone, "commit", "--quiet", "-m", `Put ${target.id} on the assembly line and enable Entire session hooks`, "--", ...setup);
+      const committed = await git(clone, "commit", "--quiet", "-m", `Put ${target.id} in the workshop and enable Entire session hooks`, "--", ...setup);
       if (committed.code !== 0) {
         yield failed(label, `the setup could not be committed: ${tail(committed.out, 6)}`);
         return;
@@ -498,7 +498,7 @@ export class Onboard {
       if (pushed.code === 0) {
         yield { label, state: "done", note: `pushed ${(await gitOut(clone, "rev-parse", "--short", base))}` };
       } else if (remoteBase.code === 0) {
-        const branch = "assembly-setup";
+        const branch = "workshop-setup";
         const side = await run("git", ["-C", clone, "push", "--quiet", "origin", `${base}:refs/heads/${branch}`], { timeoutMs: 900000 });
         if (side.code !== 0) {
           yield failed(label, `${base} takes no direct push and the setup branch could not be pushed: ${tail(side.out, 6)}`);
@@ -537,13 +537,13 @@ export class Onboard {
     if (!project) return;
     let label: string;
     const recipe = project.trial?.preview;
-    if (project.trial?.destinations && !project.trial.destinations.includes("assembly")) {
+    if (project.trial?.destinations && !project.trial.destinations.includes("workshop")) {
       yield { label: "Trial setup", state: "already", note: "Requested destinations: " + (project.trial.destinations.join(", ") || "none") };
-    } else if (recipe || project.trial?.inside || inside || preview || project.trial?.destinations?.includes("assembly")) {
-      const usesViewer = project.trial?.destinations?.includes("assembly") ?? project.trial?.inside ?? !!recipe;
+    } else if (recipe || project.trial?.inside || inside || preview || project.trial?.destinations?.includes("workshop")) {
+      const usesViewer = project.trial?.destinations?.includes("workshop") ?? project.trial?.inside ?? !!recipe;
       yield { label: "Trial setup", state: "already", note: usesViewer
-        ? (recipe ? `Inside assembly · ${recipe.path}. Each live trial is checked in the viewer.` : "Inside assembly · provide a live HTML proof with the submission.")
-        : "This repository already defines its setup. To make live review the default, set trial.inside in assembly.json on a branch." };
+        ? (recipe ? `Inside workshop · ${recipe.path}. Each live trial is checked in the viewer.` : "Inside workshop · provide a live HTML proof with the submission.")
+        : "This repository already defines its setup. To make live review the default, set trial.inside in workshop.json on a branch." };
     }
     // 6. Paseo knows the clone as a project.
     label = "Paseo project";
@@ -563,7 +563,7 @@ export class Onboard {
     }
 
     // 7. A desktop command gets its recipe and a first build to build on. The recipe is the one the project
-    // carries in assembly.json (build.recipe), else iterate's catalog entry.
+    // carries in workshop.json (build.recipe), else iterate's catalog entry.
     if (project.build && "deck" in project.build) {
       label = "Desktop builds";
       const command = project.build.deck;
@@ -573,7 +573,7 @@ export class Onboard {
       if (!(command in commands)) {
         const own = await recipeAt(clone, "HEAD", command);
         if (own.kind === "invalid") {
-          yield failed(label, `assembly.json: ${own.why}`);
+          yield failed(label, `workshop.json: ${own.why}`);
           return;
         }
         let entry: Record<string, unknown>;
@@ -583,11 +583,11 @@ export class Onboard {
           const { gate: _gate, ...recipe } = catalog[command];
           entry = { ...recipe, project: clone };
         } else {
-          yield failed(label, `${command} has no build recipe: put one in the project's assembly.json as "build": {"deck": "${command}", "recipe": {...}} (assembly README), commit it, then run this again.`);
+          yield failed(label, `${command} has no build recipe: put one in the project's workshop.json as "build": {"deck": "${command}", "recipe": {...}} (workshop README), commit it, then run this again.`);
           return;
         }
         // Listed by the deck tools under their lock, so a build listing another command at the same time is kept.
-        const folder = mkdtempSync(join(tmpdir(), "assembly-onboard-"));
+        const folder = mkdtempSync(join(tmpdir(), "workshop-onboard-"));
         let recorded;
         try {
           writeFileSync(join(folder, "recipe.json"), JSON.stringify(entry));
@@ -604,7 +604,7 @@ export class Onboard {
         added = true;
       }
       if (target.path && this.config.onboard.importDeck) {
-        const seeded = await run("python3", ["-B", join(this.config.repo, "tools/onboard.py"), command, "--apply"], { env: { ASSEMBLY_DECK: this.config.deck }, timeoutMs: 900000 });
+        const seeded = await run("python3", ["-B", join(this.config.repo, "tools/onboard.py"), command, "--apply"], { env: { WORKSHOP_DECK: this.config.deck }, timeoutMs: 900000 });
         yield seeded.code === 0
           ? { label, state: added ? "done" : "already", note: tail(seeded.out, 2) }
           : failed(label, tail(seeded.out, 8));

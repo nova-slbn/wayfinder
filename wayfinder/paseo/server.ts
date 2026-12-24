@@ -10,7 +10,7 @@ const read = promisify(execFile);
 export default function setup(server: PluginServerContext) {
   server.handle(lookup, async ({ id }) => {
     try {
-      const { stdout } = await read("assembly", id ? ["show", id] : ["list"], {
+      const { stdout } = await read("wayfinder", id ? ["show", id] : ["list"], {
         timeout: 5000,
         maxBuffer: 4194304,
       });

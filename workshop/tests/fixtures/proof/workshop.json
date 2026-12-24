@@ -1,5 +1,5 @@
 {
-  "id": "assembly",
+  "id": "workshop",
   "base": "main",
   "checks": [
     "node --test tests/"

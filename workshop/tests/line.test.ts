@@ -15,8 +15,8 @@ import { Line, parseReview, type Agents } from "../server/core/line.ts";
 import { Store } from "../server/core/store.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const KITS = process.env.ASSEMBLY_TEST_KITS ?? join(homedir(), "Documents/assembly deck/tools");
-const root = mkdtempSync(join(tmpdir(), "assembly-test-"));
+const KITS = process.env.WORKSHOP_TEST_KITS ?? join(homedir(), "Documents/workshop deck/tools");
+const root = mkdtempSync(join(tmpdir(), "workshop-test-"));
 const project = join(root, "hello");
 const worktree = join(root, "hello-feat");
 let config: Config;
@@ -57,15 +57,15 @@ before(() => {
   // the project
   mkdirSync(join(project, "app"), { recursive: true });
   writeFileSync(join(project, "app/main.py"), 'import sys\nprint("hello")\n');
-  writeFileSync(join(project, "assembly.json"), JSON.stringify({
+  writeFileSync(join(project, "workshop.json"), JSON.stringify({
     id: "hello", checks: ['python3 -B -c "import ast; ast.parse(open(\'app/main.py\').read())"'], build: { deck: "hello" },
   }, null, 2));
   sh(project, 'git init -q -b main && git add -A && git -c user.name=t -c user.email=t@t commit -q -m first');
   sh(project, `git worktree add -q -b feat "${worktree}"`);
   sh(worktree, "git config user.name t && git config user.email t@t");
 
-  // the assembly repository, as far as the deck needs it, with one test command
-  const repo = join(root, "assembly");
+  // the workshop repository, as far as the deck needs it, with one test command
+  const repo = join(root, "workshop");
   cpSync(join(here, "../deck"), join(repo, "deck"), { recursive: true });
   writeFileSync(join(repo, "deck/tools/commands.json"), JSON.stringify({
     hello: { project, run: "extract", source: ["app"], build: { runtime: "python", layout: { app: "app" }, entry: "app/main.py" } },
@@ -86,7 +86,7 @@ before(() => {
 });
 
 after(() => {
-  if (!process.env.ASSEMBLY_TEST_KEEP) rmSync(root, { recursive: true, force: true });
+  if (!process.env.WORKSHOP_TEST_KEEP) rmSync(root, { recursive: true, force: true });
 });
 
 test("a reviewer's reply is read from its last JSON object", () => {
@@ -222,7 +222,7 @@ test("a project with no checks has its first candidate say how it is tested", as
   const bare = join(root, "nochecks");
   const tree = join(root, "nochecks-feat");
   mkdirSync(bare);
-  writeFileSync(join(bare, "assembly.json"), JSON.stringify({ id: "nochecks", checks: [], build: null }));
+  writeFileSync(join(bare, "workshop.json"), JSON.stringify({ id: "nochecks", checks: [], build: null }));
   sh(bare, 'git init -q -b main && git add -A && git -c user.name=t -c user.email=t@t commit -q -m first');
   sh(bare, `git worktree add -q -b feat "${tree}"`);
   sh(tree, "git config user.name t && git config user.email t@t");
@@ -236,12 +236,12 @@ test("a project with no checks has its first candidate say how it is tested", as
   assert.match(outcome.message, /python3 -m unittest discover -s tests/);
   assert.equal(store.list().some((c) => c.project === "nochecks"), false);
   // The agent records it in its branch; then the line takes the candidate.
-  writeFileSync(join(tree, "assembly.json"), JSON.stringify({ id: "nochecks", checks: ["true"], review: false, build: null }));
+  writeFileSync(join(tree, "workshop.json"), JSON.stringify({ id: "nochecks", checks: ["true"], review: false, build: null }));
   sh(tree, "git add -A && git commit -q -m checks");
   outcome = await line.submit(input);
   assert.equal(outcome.ok, true, outcome.message);
   // Or it says there is nothing to test.
-  writeFileSync(join(tree, "assembly.json"), JSON.stringify({ id: "nochecks", checks: [], untested: "Only documents.", review: false, build: null }));
+  writeFileSync(join(tree, "workshop.json"), JSON.stringify({ id: "nochecks", checks: [], untested: "Only documents.", review: false, build: null }));
   sh(tree, "git add -A && git commit -q -m untested");
   assert.equal((await line.submit(input)).ok, true);
 });
@@ -250,7 +250,7 @@ test("any deliverable: a build command, its outputs as links, prerequisites besi
   const repo = join(root, "anything");
   const tree = join(root, "anything-feat");
   mkdirSync(repo);
-  writeFileSync(join(repo, "assembly.json"), JSON.stringify({ id: "anything", checks: ["true"], review: false, build: null }));
+  writeFileSync(join(repo, "workshop.json"), JSON.stringify({ id: "anything", checks: ["true"], review: false, build: null }));
   sh(repo, 'git init -q -b main && git add -A && git -c user.name=t -c user.email=t@t commit -q -m first');
   sh(repo, `git worktree add -q -b feat "${tree}"`);
   sh(tree, "git config user.name t && git config user.email t@t");
@@ -258,10 +258,10 @@ test("any deliverable: a build command, its outputs as links, prerequisites besi
   writeFileSync(join(tree, "plugin.koplugin/main.lua"), "return {}\n");
   writeFileSync(join(tree, "build.sh"), [
     "set -e", "mkdir -p dist/site", 'test ! -e "$HOME/.ssh"',
-    "echo \"<h1>demo $ASSEMBLY_COMMIT</h1>\" > dist/site/index.html", "echo body{} > dist/site/a.css",
-    "echo host-app > dist/host-app-1.2.bin", 'echo extra > "$ASSEMBLY_OUT/notes.txt"', "",
+    "echo \"<h1>demo $WORKSHOP_COMMIT</h1>\" > dist/site/index.html", "echo body{} > dist/site/a.css",
+    "echo host-app > dist/host-app-1.2.bin", 'echo extra > "$WORKSHOP_OUT/notes.txt"', "",
   ].join("\n"));
-  writeFileSync(join(tree, "assembly.json"), JSON.stringify({
+  writeFileSync(join(tree, "workshop.json"), JSON.stringify({
     id: "anything", checks: ["true"], review: false,
     build: {
       command: ["sh", "build.sh"],

@@ -52,8 +52,8 @@ if args.poster:
     if len(poster) > 128 * 1024 or not poster.startswith(b"\x89PNG\r\n\x1a\n"):
         parser.error("--poster needs a PNG up to 128 KiB")
     content = base64.b64encode(poster).decode("ascii")
-    page = page.replace("<title>", f'<meta name="assembly-poster" content="data:image/png;base64,{content}"><title>', 1)
+    page = page.replace("<title>", f'<meta name="workshop-poster" content="data:image/png;base64,{content}"><title>', 1)
 page += "\n<!-- v86 license\n" + license_text + "\n-->\n"
 if len(page.encode()) > 64 * 1024 * 1024:
-    parser.error("the embedded guest exceeds the assembly proof size limit (64 MiB)")
+    parser.error("the embedded guest exceeds the workshop proof size limit (64 MiB)")
 args.output.write_text(page)

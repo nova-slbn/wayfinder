@@ -72,7 +72,7 @@ export function ProofVoice({ target, take, destination, onTake, onWords, onBusy,
     {take ? <>
       <PlayTake take={take} color={color} />
       {destination ? button(mode === "transcribing" ? "Transcribing…" : "Transcribe with " + destination, transcribe)
-        : <Text style={{ color }}>Type the words or configure a transcription service on the assembly host.</Text>}
+        : <Text style={{ color }}>Type the words or configure a transcription service on the workshop host.</Text>}
       {button("Remove take", () => { setWords(""); void latest.current(undefined).catch(() => setMessage(problem("The removal could not be saved."))); })}
     </> : null}
     {words ? <><Text selectable style={{ color }}>{words}</Text>{words.length <= MAX_TEXT ? button("Use transcript", () => { onWords(words); setWords(""); })

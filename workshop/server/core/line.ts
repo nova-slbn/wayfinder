@@ -172,7 +172,7 @@ export class Line {
     let state: GitState;
     try {
       project = readProject(top);
-      if (!project) return { ok: false, message: `This repository has no workshop.json or assembly.json, so it is not in the workshop.` };
+      if (!project) return { ok: false, message: `This repository has no workshop.json, so it is not in the workshop.` };
       const blocked = checkCommandGuard("git", ["-C", top, "fetch"], undefined) ?? checkCommandGuard("git", ["-C", top, "push"], undefined);
       if (blocked !== null) return { ok: false, message: blocked };
       state = await gitState(top, project.base);
@@ -224,7 +224,7 @@ export class Line {
     try {
       const latest = this.store.get(candidate.id);
       if (latest && (latest.run !== candidate.run || TERMINAL.has(latest.stage) || latest.stage === "accepting"))
-        return { ok: false, message: notice("submission-changed", "I left the newer candidate record as it was.", "The record changed while I was preparing this submission.", "Run the same assembly submit command from your worktree.") };
+        return { ok: false, message: notice("submission-changed", "I left the newer candidate record as it was.", "The record changed while I was preparing this submission.", "Run the same wayfinder submit command from your worktree.") };
       if (latest) candidate = latest;
       snapshotFeedback(candidate, state.commit, input.summary);
       candidate.unverified = input.unverified?.trim().slice(0, 1000) || undefined;
@@ -370,7 +370,7 @@ export class Line {
         const report = join(dirname(cwd), "checks.log");
         const comparison = commandsChanged === undefined ? "Base check commands unavailable for comparison."
           : `Check commands ${commandsChanged ? "differ from" : "match"} ${baseRef} at ${base.out}.`;
-        writeFileSync(report, `Assembly line checks\nCandidate: ${id}\nCommit: ${revision.commit}\nRound: ${revision.round}\nRun: ${runNumber}\nStarted: ${new Date().toISOString()}\n${comparison}\n`);
+        writeFileSync(report, `Workshop checks\nCandidate: ${id}\nCommit: ${revision.commit}\nRound: ${revision.round}\nRun: ${runNumber}\nStarted: ${new Date().toISOString()}\n${comparison}\n`);
         let remaining = 8 * 1024 * 1024;
         let captureError: unknown;
         const capture = (chunk: Buffer) => {
@@ -496,7 +496,7 @@ export class Line {
       for (const link of earlier) this.downloads.remove(link.url);
       const stamp = candidate.commit.slice(0, 7);
       candidate.build.links = built.outputs.map((output) => {
-        const name = basename(output.path).replace(/^\.assembly-\d+-/, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[^A-Za-z0-9]+/, "") || "output";
+        const name = basename(output.path).replace(/^\.workshop-\d+-/, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[^A-Za-z0-9]+/, "") || "output";
         const url = output.open
           ? this.downloads!.publishTree(output.path, `${name}-${stamp}`)
           : this.downloads!.publish(output.path, extname(name) ? `${name.slice(0, -extname(name).length)}-${stamp}${extname(name)}` : `${name}-${stamp}`);
@@ -576,7 +576,7 @@ export class Line {
     // 6. ready for the owner
     this.store.move(candidate, "ready", "ready");
     if (this.config.desktopNotify && !this.config.notifyThroughAgent) {
-      await run("notify-send", ["-a", "assembly", `${candidate.project}: ready for trial`, candidate.title], { timeoutMs: 5000 });
+      await run("notify-send", ["-a", "workshop", `${candidate.project}: ready for trial`, candidate.title], { timeoutMs: 5000 });
     }
     if (this.config.notifyThroughAgent) {
       await this.tell(candidate, `Candidate ${candidate.id} passed the line at ${candidate.commit.slice(0, 7)} and is ready for the owner's ${runsSomething(candidate) ? "trial" : "judgement"} (${FORM_TEXT[candidate.trial?.form ?? "run"].label.toLowerCase()}). ` +
@@ -636,7 +636,7 @@ export class Line {
   private async tell(candidate: Candidate, text: string): Promise<void> {
     let problem: string | undefined;
     try {
-      await this.agents.send(candidate.agentId, `[assembly line] ${candidate.id} (branch ${candidate.branch}, worktree ${candidate.worktree})\n\n${text}`);
+      await this.agents.send(candidate.agentId, `[workshop] ${candidate.id} (branch ${candidate.branch}, worktree ${candidate.worktree})\n\n${text}`);
     } catch (error) {
       problem = String((error as Error).message).slice(0, 160);
     }
@@ -780,7 +780,7 @@ export class Line {
       const file = url && this.downloads?.fileOf(url);
       const unavailable = (cause: string) => ({ ok: false, message: notice("live-proof-unavailable",
         "I left the saved proof as it was.", cause, "Open the current proof on its card.") });
-      if (!candidate || !permits(candidate.trial?.destinations, "assembly") || candidate.commit !== revision || candidate.round !== round || !file || candidate.stage === "rejected")
+      if (!candidate || !permits(candidate.trial?.destinations, "workshop") || candidate.commit !== revision || candidate.round !== round || !file || candidate.stage === "rejected")
         return unavailable("This revision no longer has that live proof.");
       const folder = join(this.config.data, "proofs", id);
       const prefix = join(folder, `live-${round}-${item}-${side}`);
@@ -801,7 +801,7 @@ export class Line {
               header = bytes.toString("utf8", 0, length);
             } finally { closeSync(fd); }
           }
-          const poster = /<meta name="assembly-poster" content="(data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]*)">/.exec(header.slice(0, 180000))?.[1];
+          const poster = /<meta name="workshop-poster" content="(data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]*)">/.exec(header.slice(0, 180000))?.[1];
           return { ok: true, message: "", html, poster, size, fileKey, frame: saved?.frame, frames: saved ? [...(saved.history ?? []).map(f => f.frame), saved.frame] : [] };
         }
         if (request.fileKey !== fileKey || request.offset >= size || request.offset % LIVE_CHUNK !== 0)
@@ -912,7 +912,7 @@ export class Line {
           const problem = (cause: string) => ({ ok: false, message: notice("proof-transcription-unavailable",
             "Your recording stays in the editor.", cause, "Type the comment or retry transcription.") });
           if (!destination || destination !== request.destination) return problem("The selected transcription destination is unavailable.");
-          const dir = mkdtempSync(join(tmpdir(), "assembly-voice-"));
+          const dir = mkdtempSync(join(tmpdir(), "workshop-voice-"));
           try {
             const file = join(dir, "take." + request.format);
             writeFileSync(file, Buffer.from(request.audio, "base64"), { mode: 0o600 });
@@ -1031,14 +1031,14 @@ export class Line {
           retainFiles = outcome.retainFeedbackFiles === true;
           if (delivered && (request.intent ?? "change") === "change") for (const {draftFile} of parts) {
             try { rmSync(draftFile, { force: true }); }
-            catch (error) { console.error("assembly markup draft cleanup:", error); }
+            catch (error) { console.error("workshop markup draft cleanup:", error); }
           }
           return delivered ? { ok: true, message: "Markup sent to the agent." } : outcome;
         } finally {
           if (feedbackDir && !delivered && !retainFiles) rmSync(feedbackDir, { recursive: true, force: true });
         }
       } catch (error) {
-        console.error("assembly markup:", error);
+        console.error("workshop markup:", error);
         return { ok: false, message: notice("markup-unavailable",
           saved ? "I saved your markup draft on the host." : "The draft remains as it was.",
           "The workshop host could not confirm the markup request.", "Open the proof on the workshop card to check the draft.") };
@@ -1081,7 +1081,7 @@ export class Line {
         const marked = marksForAgent(candidate.trial, kept);
         const said = [text.trim() ? `says:\n\n${text.trim()}` : kept.length ? "marked the things to try." : "sent files without a note.", marked].filter(Boolean).join("\n\n");
         const attached = files.length
-          ? `\n\nThe owner attached ${files.length === 1 ? "this file" : "these files"} (on the assembly host; read images directly, use ffmpeg for video or audio):\n${files.map((file) => `- ${file}`).join("\n")}`
+          ? `\n\nThe owner attached ${files.length === 1 ? "this file" : "these files"} (on the workshop host; read images directly, use ffmpeg for video or audio):\n${files.map((file) => `- ${file}`).join("\n")}`
           : "";
         const tested = revision ?? candidate.commit;
         if (tested !== candidate.commit && kept.length) {
@@ -1094,8 +1094,8 @@ export class Line {
         ].join("\n\n") };
         const historical = tested !== candidate.commit;
         const prompt = historical
-          ? `[assembly line] Feedback for ${candidate.id} at ${tested}, before revision ${candidate.commit}, in ${candidate.worktree}:\n\nThe owner ${said}${attached}${intent === "change" ? "" : "\n\n" + instruction(intent, candidate)}`
-          : `[assembly line] The owner tried candidate ${candidate.id} at ${tested} and ${said}${attached}\n\n` +
+          ? `[workshop] Feedback for ${candidate.id} at ${tested}, before revision ${candidate.commit}, in ${candidate.worktree}:\n\nThe owner ${said}${attached}${intent === "change" ? "" : "\n\n" + instruction(intent, candidate)}`
+          : `[workshop] The owner tried candidate ${candidate.id} at ${tested} and ${said}${attached}\n\n` +
             instruction(intent, candidate);
         const record: FeedbackRecord = { agentId: candidate.agentId, intent, round: candidate.round, commit: tested, at: new Date().toISOString(), text: text.trim(), marks: kept, files: files.length };
         const token = this.agents.recordFeedbackAttempt ? randomUUID() : undefined;
@@ -1115,7 +1115,7 @@ export class Line {
         return { ok: true, message: historical ? "Sent feedback for the earlier revision." : "Sent to the agent." };
       }
       case "resolve":
-        await this.agents.send(candidate.agentId, `[assembly line] Entire confirmed a conflict between ${candidate.branch} and ${candidate.base} for ${candidate.commit}. Resolve the conflict in ${candidate.worktree}, then submit the revised commit from that worktree.`);
+        await this.agents.send(candidate.agentId, `[workshop] Entire confirmed a conflict between ${candidate.branch} and ${candidate.base} for ${candidate.commit}. Resolve the conflict in ${candidate.worktree}, then submit the revised commit from that worktree.`);
         candidate.run++;
         this.store.move(candidate, "working", "resolve-requested");
         return { ok: true, message: "Sent to the agent. The revised commit will come back for trial." };
@@ -1397,7 +1397,7 @@ export class Line {
       const verified = await this.landed(candidate);
       if (!verified) {
         this.store.move(candidate, "ready", "repair-needed", "Entire reported a merge, but the fetched base does not contain the reviewed changes.");
-        return { ok: false, message: "Assembly could not verify the merge. Repair the submission before continuing." };
+        return { ok: false, message: "Workshop could not verify the merge. Repair the submission before continuing." };
       }
       merged = verified;
     } else if (candidate.remote === "git") {
@@ -1522,7 +1522,6 @@ export class Line {
             }
             return prepareBuild(tree, dir, setup, values, {
               WORKSHOP_COMMIT: candidate.commit, WORKSHOP_MODE: "trial", WORKSHOP_CANDIDATE: candidate.id,
-              ASSEMBLY_COMMIT: candidate.commit, ASSEMBLY_MODE: "trial", ASSEMBLY_CANDIDATE: candidate.id,
             });
           });
           prepared = turn === BUSY ? { ok: false, message: busyNotice() } : turn;
@@ -1799,7 +1798,6 @@ export class Line {
         const removed = tree
           ? await removeBuild(tree, dir, setup, {
               WORKSHOP_COMMIT: made.commit, WORKSHOP_MODE: "trial", WORKSHOP_CANDIDATE: candidate.id,
-              ASSEMBLY_COMMIT: made.commit, ASSEMBLY_MODE: "trial", ASSEMBLY_CANDIDATE: candidate.id,
             })
           : { ok: false, notes: "The built files it would run from are gone." };
         if (!removed.ok) return { notes: removed.notes };
@@ -1832,7 +1830,6 @@ export class Line {
       }
       return prepareBuild(tree, dir, setup, values, {
         WORKSHOP_COMMIT: merged, WORKSHOP_MODE: "accepted", WORKSHOP_CANDIDATE: candidate.id,
-        ASSEMBLY_COMMIT: merged, ASSEMBLY_MODE: "accepted", ASSEMBLY_CANDIDATE: candidate.id,
       });
     });
     return turn === BUSY ? { ok: false, message: busyNotice(), diagnostic: "Another installation or removal for this project had not finished." } : turn;
@@ -1958,7 +1955,7 @@ export class Line {
       const seen = new Set<string>();
       for (const [ref, tip] of refs) {
         const branch = ref.replace(/^origin\//, "");
-        if (/^assembly-trials\/.+\/[0-9a-f]{40}(?:-[A-Za-z0-9-]+)?$/.test(branch)) continue;
+        if (/^workshop-trials\/.+\/[0-9a-f]{40}(?:-[A-Za-z0-9-]+)?$/.test(branch)) continue;
         if (branch === project.base || branch === "HEAD" || ref === "origin" || seen.has(`${branch} ${tip}`)) continue;
         seen.add(`${branch} ${tip}`);
         if (gitOk(checkout, "merge-base", "--is-ancestor", tip, baseRef)) continue; // nothing beyond the base
@@ -1998,7 +1995,7 @@ export class Line {
     const login = await this.entire.login();
     rows.push({ label: "Entire login", value: login.ok ? (login.notes.trim().split("\n")[0] ?? "").replace(/^\W+/, "") : "not logged in", tone: login.ok ? "ok" : "warn" });
     const check = await this.deck.check();
-    rows.push({ label: "Assembly deck", value: check.ok ? tail(check.notes, 1) : check.notes, tone: check.ok ? "ok" : "warn" });
+    rows.push({ label: "Workshop deck", value: check.ok ? tail(check.notes, 1) : check.notes, tone: check.ok ? "ok" : "warn" });
     const apk = apkProblems(this.config);
     const off = this.downloads?.problem;
     rows.push({ label: "Phone builds", value: [...apk, ...(off ? [`downloads: ${off}`] : [])].join("; ") || "ready", tone: apk.length || off ? "warn" : "ok" });

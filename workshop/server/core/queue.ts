@@ -32,7 +32,7 @@ export function takeJobs(data: string): Job[] {
         throw new Error("Invalid job identity");
       jobs.push(job);
     } catch (error) {
-      console.error(`assembly queue ${name}:`, error);
+      console.error(`workshop queue ${name}:`, error);
     } finally {
       rmSync(taken, { force: true });
     }

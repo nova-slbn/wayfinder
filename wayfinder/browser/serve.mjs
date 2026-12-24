@@ -168,7 +168,7 @@ function sources({ data, store, root, permits, published }, opt) {
       !c ||
       !idPattern.test(c.id) ||
       c.stage !== "ready" ||
-      !permits(c.trial?.destinations, "assembly")
+      !permits(c.trial?.destinations, "workshop")
     )
       continue;
     for (const [i, item] of (c.trial?.items ?? []).entries())
@@ -197,7 +197,7 @@ function sources({ data, store, root, permits, published }, opt) {
           const changed =
             current?.trial?.items[i]?.[side] !== source ||
             current?.trial?.items[i]?.[side + "Url"] !== url;
-          if (changed || !permits(current?.trial?.destinations, "assembly"))
+          if (changed || !permits(current?.trial?.destinations, "workshop"))
             return false;
           const safe = generated
             ? published(url) === path &&

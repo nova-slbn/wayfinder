@@ -77,8 +77,8 @@ export function approveCodexHooks(clone: string, configFile = join(homedir(), ".
   for (const line of lines) next += `\n${line}`;
   // Codex may have written its config meanwhile; then leave it and let the next run try again.
   if (readFileSync(configFile, "utf8") !== config) return { ok: false, added: 0, note: "Codex changed its config just now; run this again" };
-  writeFileSync(`${configFile}.assembly-tmp`, next, { mode: 0o600 });
-  chmodSync(`${configFile}.assembly-tmp`, 0o600);
-  renameSync(`${configFile}.assembly-tmp`, configFile);
+  writeFileSync(`${configFile}.workshop-tmp`, next, { mode: 0o600 });
+  chmodSync(`${configFile}.workshop-tmp`, 0o600);
+  renameSync(`${configFile}.workshop-tmp`, configFile);
   return { ok: true, added: lines.length, note: `${lines.length} hook(s) approved, identical to ones you approved before${trusted ? "" : "; the folder is trusted"}` };
 }

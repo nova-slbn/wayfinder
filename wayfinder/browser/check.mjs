@@ -17,7 +17,7 @@ const home = mkdtempSync(join(tmpdir(), "wf-browser-"));
 const data = join(home, "data"),
   config = join(home, "profile.json");
 writeFileSync(config, JSON.stringify({ data, deck: join(home, "deck") }));
-const env = { HOME: home, PATH: process.env.PATH, ASSEMBLY_CONFIG: config };
+const env = { HOME: home, PATH: process.env.PATH, WORKSHOP_CONFIG: config };
 const pkg = resolve(process.env.WF_PACKAGE);
 // CHROME or WAYFINDER_CHROME names the browser; otherwise the one Playwright keeps is used.
 const find = (dir) => {

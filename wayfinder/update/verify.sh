@@ -38,8 +38,8 @@ id=$(jq -er '[.plugins|to_entries[]|select((.key=="wayfinder" or .key=="wayfinde
 old=$(jq -er --arg id "$id" '.plugins[$id].path' ~/.paseo/config.json)
 [[ "$old" == "$base"/*/package ]]
 previous=$(jq -er .conversation.revision "$old/provenance.json")
-assembly=$(jq -er .assembly.revision "$old/provenance.json")
-jq -e --arg identity "$previous:$assembly" '.conversation.clean and .packageIdentity==$identity' "$old/provenance.json"
+workshop=$(jq -er '.workshop.revision // .assembly.revision' "$old/provenance.json")
+jq -e --arg identity "$previous:$workshop" '.conversation.clean and .packageIdentity==$identity' "$old/provenance.json"
 if [[ -n "${result:-}" ]]; then
   test "$old" = "${expected[1]}"
   test "$previous" = "${expected[0]}"
@@ -82,8 +82,8 @@ WF_PACKAGE="$out/package" TEST_PASEO_SERVER="$server" node wayfinder/evidence/ch
 node wayfinder/worlds/map-check.mjs > "$out/maps.log"
 bash wayfinder/worlds/deny.sh "$out/package" > "$out/policy.log"
 bash wayfinder/worlds/daemon-check.sh "$out/package" > "$out/worlds.log"
-assembly=$(git rev-parse HEAD:workshop)
-jq -e --arg tree "$(git rev-parse HEAD^{tree})" --arg identity "$pin:$assembly" '.sourceTree==$tree and .conversation.clean and .packageIdentity==$identity' "$out/package/provenance.json"
+workshop=$(git rev-parse HEAD:workshop)
+jq -e --arg tree "$(git rev-parse HEAD^{tree})" --arg identity "$pin:$workshop" '.sourceTree==$tree and .conversation.clean and .packageIdentity==$identity' "$out/package/provenance.json"
 (cd "$out/package"; find . -type f -print0 | sort -z | xargs -0 sha256sum > "$out/hashes")
 env -i PATH="$PATH" HOME="$out" unshare -Urn bash -ec 'ip link set lo up; node wayfinder/evidence/daemon.mjs "$@"' _ "$out/package" "$server" "$PWD/dist/trial.html" "$CHROME" > "$out/daemon.log" 2>&1
 mv "$out/hashes" "$out/verified"

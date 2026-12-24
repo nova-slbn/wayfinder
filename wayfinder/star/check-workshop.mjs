@@ -54,7 +54,7 @@ const fixture = ({ TOKEN, FRAME, ARCHIVED, clip }) => {
     { key: "11111111-1111-4111-8111-111111111111", id: "gain-staging", revision: first.revision, round: 1, project: "sleight", title: "gain staging", text: "Try the meter with a quieter source." },
     { key: "22222222-2222-4222-8222-222222222222", id: "sample-case", revision: first.revision, round: 2, project: "sleight", title: "last note", text: "Ask about swing later." },
   ];
-  t.status = { host: "fixture-host", rows: [{ label: "assembly line", value: "running", tone: "ok" }, { label: "disk", value: "92% used", tone: "warn" }] };
+  t.status = { host: "fixture-host", rows: [{ label: "workshop", value: "running", tone: "ok" }, { label: "disk", value: "92% used", tone: "warn" }] };
   t.outstanding = [{ project: "sleight", where: "worktree quiet-fox", what: "2 uncommitted files" }];
   t.sent = () => [{ agentId: "fixture", intent: "observe", round: 1, commit: first.commit, text: "Keep A on the beat while I change B.", files: 1, marks: [{ item: 1, verdict: "fails", note: "early" }], next: { round: 2, commit: first.commit, summary: "B moves alone now.", evidence: { checks: "passed", review: "clean" } } }];
   // What was drawn and said on the archived mark, and a service that turns a take into words.
@@ -216,9 +216,9 @@ for (const [tag, width, height, reducedMotion] of [["wide", 1280, 850, "no-prefe
   await verb("fit").click();
   await verb("back to the proof").first().click();
   assert.equal(await verb("Zoom in").count(), 0);
-  await verb(/^Show Assembly checks passed/, false).click();
+  await verb(/^Show Workshop checks passed/, false).click();
   await text("41 passed").waitFor();
-  await text("Assembly captured the commands, output and exit statuses.").waitFor();
+  await text("Workshop captured the commands, output and exit statuses.").waitFor();
   await verb("download the original").first().click();
   await heard("link · https://example.invalid/run.log");
   await verb("open: sleight.apk").waitFor();
@@ -413,10 +413,10 @@ for (const [tag, width, height, reducedMotion] of [["wide", 1280, 850, "no-prefe
   const holdAt = await hold.boundingBox();
   await p.mouse.move(holdAt.x + holdAt.width / 2, holdAt.y + holdAt.height / 2);
   await p.mouse.down();
-  await inner.locator("img[data-assembly-comparison]").waitFor();
+  await inner.locator("img[data-workshop-comparison]").waitFor();
   await shot("5j-original-held");
   await p.mouse.up();
-  await inner.locator("img[data-assembly-comparison]").waitFor({ state: "detached" });
+  await inner.locator("img[data-workshop-comparison]").waitFor({ state: "detached" });
   await verb("undo last adjustment").click();
   await changes(6);
   await became("color", "rgb(255, 88, 88)");

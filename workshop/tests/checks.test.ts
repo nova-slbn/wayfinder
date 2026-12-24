@@ -9,7 +9,7 @@ import { after, test } from "node:test";
 import { checkFailure, checkOutput, GATE, runCheck, scopeAccounting } from "../server/core/checks.ts";
 import { defaults, type Config } from "../server/core/config.ts";
 
-const root = mkdtempSync(join(tmpdir(), "assembly-checks-"));
+const root = mkdtempSync(join(tmpdir(), "workshop-checks-"));
 after(() => rmSync(root, { recursive: true, force: true }));
 const scopes = spawnSync("systemd-run", ["--user", "--scope", "--quiet", "true"]).status === 0;
 
@@ -68,7 +68,7 @@ test("an unrelated SIGKILL and a command returning 124 are not classified as a r
 });
 
 test("scope accounting reads the systemd journal fields for the exact unit", () => {
-  const unit = "assembly-check-example.scope";
+  const unit = "workshop-check-example.scope";
   const entry = (fields: object) => JSON.stringify({ USER_UNIT: unit, ...fields });
   const journal = [
     entry({ MESSAGE_ID: "39f53479d3a045ac8e11786248231fbf", __MONOTONIC_TIMESTAMP: "1000000" }),
@@ -132,13 +132,13 @@ test("a check whose owner process dies is stopped, waiting or running", async ()
   // the owner: a process that exits in 2 s and is reaped by init, not by this (blocked) test process
   const owner = { pid: Number(spawnSync("sh", ["-c", "sleep 2 >/dev/null 2>&1 & echo $!"], { encoding: "utf8" }).stdout.trim()) };
   const started = Date.now();
-  const gate = spawnSync("setsid", ["sh", "-c", GATE, "assembly-check", "sleep 30", "1", folder, "512M", "64M", "10", "60s", "assembly-check-owner-test", token, String(owner.pid)], { encoding: "utf8" });  // its own group, like run() gives it
+  const gate = spawnSync("setsid", ["sh", "-c", GATE, "workshop-check", "sleep 30", "1", folder, "512M", "64M", "10", "60s", "workshop-check-owner-test", token, String(owner.pid)], { encoding: "utf8" });  // its own group, like run() gives it
   assert.equal(gate.status, 125, gate.stdout + gate.stderr);
   assert.ok(Date.now() - started < 15000, "stopped soon after its owner died");
 });
 
 test("a recorded scope OOM is reported with the check's limits and peak usage", () => {
-  const unit = "assembly-check-example.scope";
+  const unit = "workshop-check-example.scope";
   const journal = [
     { USER_UNIT: unit, MESSAGE_ID: "39f53479d3a045ac8e11786248231fbf", __MONOTONIC_TIMESTAMP: "1000000" },
     { USER_UNIT: unit, UNIT_RESULT: "oom-kill" },
@@ -154,7 +154,7 @@ test("a recorded scope OOM is reported with the check's limits and peak usage", 
 });
 
 test("a check that keeps growing is stopped at its memory limit at once, and says so", {
-  skip: (process.env.ASSEMBLY_TEST_KERNEL_OOM !== "1" && "requires explicit kernel OOM test opt-in")
+  skip: (process.env.WORKSHOP_TEST_KERNEL_OOM !== "1" && "requires explicit kernel OOM test opt-in")
     || (!scopes && "no systemd user scopes here"),
 }, async () => {
   const c = { ...config(1, 60), checkResources: { slots: 1, memoryMax: "64M", memorySwapMax: "16M", nice: 10 } };

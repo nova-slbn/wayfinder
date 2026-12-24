@@ -1,10 +1,10 @@
-// Where things are. One file the owner can edit: ~/.config/assembly/config.json. Every key is optional.
+// Where things are. One file the owner can edit: ~/.config/workshop/config.json. Every key is optional.
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
 export interface Config {
-  /** The assembly repository: the deck tools are run from <repo>/deck/tools. */
+  /** The workshop repository: the deck tools are run from <repo>/deck/tools. */
   repo: string;
   /** The folder desktop builds are filed in. */
   deck: string;
@@ -67,7 +67,7 @@ export interface Config {
   stageLimitsMinutes: { submitted: number; checking: number; reviewing: number; building: number; accepting: number };
   /** Ask the work agent for one closing line when a candidate is ready, so Paseo notifies the owner. */
   notifyThroughAgent: boolean;
-  /** A desktop notification on the assembly host when a candidate is ready. */
+  /** A desktop notification on the workshop host when a candidate is ready. */
   desktopNotify: boolean;
   transcribe?: string[];
   transcription: { enabled: boolean; baseUrl: string; model: string; language: string; apiKeyFile: string };
@@ -78,23 +78,17 @@ function expand(path: string): string {
 }
 
 export function defaults(home = homedir(), packagedRepo?: string): Config {
-  const workshopData = join(home, ".local/share/workshop");
-  const legacyData = join(home, ".local/share/assembly");
-  const data = existsSync(workshopData) || !existsSync(legacyData) ? workshopData : legacyData;
+  const data = join(home, ".local/share/workshop");
   const source = import.meta.dirname ? resolve(import.meta.dirname, "../..") : "";
   const records = join(data, "onboarding");
   const legacyClones = join(home, "entire");
   const legacy = existsSync(records) && existsSync(legacyClones) && readdirSync(records).some(name =>
-    name.endsWith(".json") && (existsSync(join(legacyClones, name.slice(0, -5), "workshop.json")) || existsSync(join(legacyClones, name.slice(0, -5), "assembly.json"))));
-  const workshopDeck = join(home, "Documents/workshop deck");
-  const legacyDeck = join(home, "Documents/assembly deck");
-  const deck = existsSync(workshopDeck) || !existsSync(legacyDeck) ? workshopDeck : legacyDeck;
-  const workshopKey = join(home, ".config/workshop/transcription.key");
-  const legacyKey = join(home, ".config/assembly/transcription.key");
-  const apiKeyFile = existsSync(workshopKey) || !existsSync(legacyKey) ? workshopKey : legacyKey;
+    name.endsWith(".json") && existsSync(join(legacyClones, name.slice(0, -5), "workshop.json")));
+  const deck = join(home, "Documents/workshop deck");
+  const apiKeyFile = join(home, ".config/workshop/transcription.key");
 
   return {
-    repo: packagedRepo ?? (source && existsSync(join(source, "paseo-plugin.json")) ? source : join(home, "entire/assembly")),
+    repo: packagedRepo ?? (source && existsSync(join(source, "paseo-plugin.json")) ? source : join(home, "entire/wayfinder/workshop")),
     deck,
     buildInputs: {},
     data,
@@ -119,7 +113,7 @@ export function defaults(home = homedir(), packagedRepo?: string): Config {
       sdk: "/opt/android-sdk",
       keystore: join(data, "keys/trial.jks"),
       passwordFile: join(data, "keys/trial.pass"),
-      alias: "assembly-trial",
+      alias: "workshop-trial",
     },
     retention: { decidedPerProject: 10, acceptedBuilds: 2, trialBuilds: 2 },
     stageLimitsMinutes: { submitted: 15, checking: 45, reviewing: 45, building: 120, accepting: 20 },
@@ -130,12 +124,10 @@ export function defaults(home = homedir(), packagedRepo?: string): Config {
 }
 
 export function defaultConfigFile(home = homedir()): string {
-  const workshopFile = join(home, ".config/workshop/config.json");
-  const legacyFile = join(home, ".config/assembly/config.json");
-  return existsSync(workshopFile) || !existsSync(legacyFile) ? workshopFile : legacyFile;
+  return join(home, ".config/workshop/config.json");
 }
 
-export function loadConfig(file = process.env.WORKSHOP_CONFIG || process.env.ASSEMBLY_CONFIG || defaultConfigFile(), packagedRepo?: string): Config {
+export function loadConfig(file = process.env.WORKSHOP_CONFIG || defaultConfigFile(), packagedRepo?: string): Config {
   const base = defaults(homedir(), packagedRepo);
   if (!existsSync(file)) return base;
   const given = JSON.parse(readFileSync(file, "utf8")) as Partial<Config>;

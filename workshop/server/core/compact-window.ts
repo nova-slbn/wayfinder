@@ -1,4 +1,4 @@
-// The desktop browser owns the microphone prompt. Only assembly's review surface opens here.
+// The desktop browser owns the microphone prompt. Only workshop's review surface opens here.
 import { accessSync, constants } from "node:fs";
 import { join } from "node:path";
 import { notice } from "../../shared/notice.ts";

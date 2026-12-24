@@ -20,7 +20,7 @@ import { describe as describeCard } from "../server/core/describe.ts";
 import { Store, type Candidate } from "../server/core/store.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = mkdtempSync(join(tmpdir(), "assembly-slots-"));
+const root = mkdtempSync(join(tmpdir(), "workshop-slots-"));
 let config: Config;
 let store: Store;
 let downloads: Downloads;
@@ -46,7 +46,7 @@ async function until(what: () => boolean, ms = 20000): Promise<void> {
 
 before(async () => {
   config = { ...defaults(root), reviewers: { default: "stand-in/reviewer" } };
-  config.repo = join(root, "assembly");
+  config.repo = join(root, "workshop");
   config.data = join(root, "data");
   config.deck = join(root, "deck");
   config.notifyThroughAgent = false;
@@ -118,7 +118,7 @@ test("whatever a build leaves running in its scope is stopped when the build end
 });
 
 test("a build's command reaches its shell unchanged: $ is not expanded on the way", async () => {
-  const done = await runCapped(config, ["sh", "-c", 'echo "pid=$$ commit=$ASSEMBLY_COMMIT"'], { timeoutMs: 60000, env: { ASSEMBLY_COMMIT: "abc1234" } });
+  const done = await runCapped(config, ["sh", "-c", 'echo "pid=$$ commit=$WORKSHOP_COMMIT"'], { timeoutMs: 60000, env: { WORKSHOP_COMMIT: "abc1234" } });
   assert.match(done.out, /pid=\d+ commit=abc1234/, done.out);
 });
 
@@ -175,7 +175,7 @@ test("a leftover marker or record that nobody holds blocks nothing, whatever its
   mkdirSync(first, { recursive: true });
   mkdirSync(units, { recursive: true });
   const old = new Date(Date.now() - 60000);
-  for (const file of [join(first, "1-deadbeef"), join(units, "assembly-build-11111111-1111-1111-1111-111111111111")]) {
+  for (const file of [join(first, "1-deadbeef"), join(units, "workshop-build-11111111-1111-1111-1111-111111111111")]) {
     writeFileSync(file, "1\n");
     utimesSync(file, old, old);
   }
@@ -190,8 +190,8 @@ test("a record the sweep cannot handle never keeps it from the others", { skip: 
   const units = join(config.data, "slots", "units");
   mkdirSync(units, { recursive: true });
   // a record that is not a file, listed before a real orphan's record
-  mkdirSync(join(units, "assembly-build-00000000-0000-0000-0000-000000000000"), { recursive: true });
-  const unit = "assembly-build-ffffffff-ffff-ffff-ffff-ffffffffffff";
+  mkdirSync(join(units, "workshop-build-00000000-0000-0000-0000-000000000000"), { recursive: true });
+  const unit = "workshop-build-ffffffff-ffff-ffff-ffff-ffffffffffff";
   const sleeper = spawn("systemd-run", ["--user", "--scope", "--quiet", "--collect", `--unit=${unit}`, "sleep", "600"], { stdio: "ignore", detached: true });
   await until(() => spawnSync("systemctl", ["--user", "is-active", `${unit}.scope`]).status === 0);
   writeFileSync(join(units, unit), ""); // its line process is gone: nobody holds the record
@@ -253,7 +253,7 @@ test("a build scope has the configured memory and swap limits", {
   const readLimits = ["sh", "-c", `
     group=$(sed -n 's/^0:://p' /proc/self/cgroup)
     case "$group" in
-      */assembly-build-*.scope) ;;
+      */workshop-build-*.scope) ;;
       *) exit 1 ;;
     esac
     cat "/sys/fs/cgroup$group/memory.max" "/sys/fs/cgroup$group/memory.swap.max"
@@ -265,7 +265,7 @@ test("a build scope has the configured memory and swap limits", {
 });
 
 test("a build that runs out of memory is stopped in its own scope, and the line carries on", {
-  skip: (process.env.ASSEMBLY_TEST_KERNEL_OOM !== "1" && "requires explicit kernel OOM test opt-in")
+  skip: (process.env.WORKSHOP_TEST_KERNEL_OOM !== "1" && "requires explicit kernel OOM test opt-in")
     || (!(await scopesWork()) && "no systemd user scopes here"),
 }, async () => {
   const small: Config = { ...config, heavyWork: { ...config.heavyWork, builds: { ...config.heavyWork.builds, memoryMax: "64M", memorySwapMax: "0" } } };
@@ -290,7 +290,7 @@ test("a build that runs out of memory is stopped in its own scope, and the line 
 function project(name: string, review = false): string {
   const repo = join(root, name);
   mkdirSync(repo);
-  writeFileSync(join(repo, "assembly.json"), JSON.stringify({
+  writeFileSync(join(repo, "workshop.json"), JSON.stringify({
     id: name, checks: ["true"], ...(review ? {} : { review: false }),
     build: { command: ["sh", "-c", "mkdir -p out && echo built > out/build.txt"], outputs: [{ path: "out/build.txt", label: "Build" }] },
   }));

@@ -9,7 +9,7 @@ import { after, before, test } from "node:test";
 import { defaults, type Config } from "../server/core/config.ts";
 import { Onboard, parseLink } from "../server/core/onboard.ts";
 
-const root = mkdtempSync(join(tmpdir(), "assembly-onboard-"));
+const root = mkdtempSync(join(tmpdir(), "workshop-onboard-"));
 const bare = join(root, "entire-side.git");
 const log = join(root, "calls.log");
 const oldPath = process.env.PATH;
@@ -22,7 +22,7 @@ function sh(cwd: string, command: string): string {
 
 before(() => {
   config = defaults(root);
-  config.repo = join(root, "assembly");
+  config.repo = join(root, "workshop");
   config.data = join(root, "data");
   config.onboard = {
     clones: join(root, "entire"), sources: join(root, "projects"), entireProject: "trial",
@@ -222,16 +222,16 @@ test("GitHub setup preserves origin and base, resumes after the pull request, an
   try {
     const onboard = new Onboard(config);
     const first = await onboard.run(url, ["echo tested"]);
-    assert.equal(first.steps.at(-1)?.url, "https://github.com/someone/native/compare/main...assembly-setup");
+    assert.equal(first.steps.at(-1)?.url, "https://github.com/someone/native/compare/main...workshop-setup");
     assert.equal(sh(bare, "git rev-parse main"), before);
-    assert.equal(JSON.parse(sh(bare, "git show assembly-setup:workshop.json")).checks[0], "echo tested");
+    assert.equal(JSON.parse(sh(bare, "git show workshop-setup:workshop.json")).checks[0], "echo tested");
     assert.equal(sh(join(root, "entire/native"), "git config --get remote.origin.url"), url);
     assert.equal(onboard.confirm("native").message.split("\n").at(-1), "setup-unverified");
     assert.equal(first.steps.at(-1)?.note.split("\n").at(-1), "github-setup-review");
-    const proposed = sh(bare, "git rev-parse assembly-setup");
+    const proposed = sh(bare, "git rev-parse workshop-setup");
     assert.equal((await onboard.run(url)).steps.at(-1)?.state, "yours");
-    assert.equal(sh(bare, "git rev-parse assembly-setup"), proposed);
-    sh(bare, "git update-ref refs/heads/main refs/heads/assembly-setup");
+    assert.equal(sh(bare, "git rev-parse workshop-setup"), proposed);
+    sh(bare, "git update-ref refs/heads/main refs/heads/workshop-setup");
     const done = await onboard.run(url);
     assert.equal(done.steps.at(-1)?.label, "Paseo project", JSON.stringify(done.steps));
     assert.equal(sh(join(root, "entire/native"), "git rev-parse HEAD"), proposed);

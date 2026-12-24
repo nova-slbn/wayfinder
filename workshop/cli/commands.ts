@@ -7,7 +7,7 @@ import { testPreviewSetup, previewPathNotice } from "../server/core/preview.ts";
 import { notice, splitNotice } from "../shared/notice.ts";
 // The line from a terminal: the same core as the plugin, with agents reached through the `paseo` command.
 import { intents, type Intent } from "../shared/feedback.ts";
-// Agents can call it (`assembly submit`), and so can the owner (`assembly list`, `assembly accept <id>`).
+// Agents can call it (`wayfinder submit`), and so can the owner (`wayfinder list`, `wayfinder accept <id>`).
 import { spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -24,31 +24,31 @@ import { actionsFor, Line, stageLabel, type Agents } from "../server/core/line.t
 import { run } from "../server/core/run.ts";
 import { candidateIdentity, Store } from "../server/core/store.ts";
 
-const USAGE = `assembly: the workshop (same trials as in Paseo)
+const USAGE = `wayfinder: the workshop (same trials as in Paseo)
 
-  assembly submit --title "..." --summary "..."   hand the committed work in this worktree to the workshop (for agents)
+  wayfinder submit --title "..." --summary "..."   hand the committed work in this worktree to the workshop (for agents)
       [--native-marks qt|none] [--surface inside|auto] [--form run|device|host|data|looks|words|evidence]
       [--item "what to try => what should happen" [--proof FILE] [--before FILE]]...  [--with PROJECT:BRANCH]...
       [--worktree PATH] [--after CANDIDATE-ID] [--agent ID]
-  assembly list                                   candidates and what can be done with each
-  assembly show ID                                one candidate in full
-  assembly accept ID                              merge it and file the build of the merge (the owner's decision)
-  assembly repair ID                              reconnect the tested revision to Entire after a submission problem
-  assembly reject ID                              close it and put the previous build back
-  assembly file ID                                retry filing after a merge
-  assembly cleared ID                             say a trial installation left behind has been removed by hand
+  wayfinder list                                   candidates and what can be done with each
+  wayfinder show ID                                one candidate in full
+  wayfinder accept ID                              merge it and file the build of the merge (the owner's decision)
+  wayfinder repair ID                              reconnect the tested revision to Entire after a submission problem
+  wayfinder reject ID                              close it and put the previous build back
+  wayfinder file ID                                retry filing after a merge
+  wayfinder cleared ID                             say a trial installation left behind has been removed by hand
   submit --unverified "..."                      name consequential behavior still untested
   feedback --intent change|observe|understand|experiment
-  assembly feedback ID "what should change"       send the owner's feedback to its agent
+  wayfinder feedback ID "what should change"       send the owner's feedback to its agent
       [--mark N=works|fails[:note]]...             mark the card's things to try by number
-  assembly retry ID | assembly rebuild ID         retry the full submission, or only the build, again on the same commit
-  assembly check                                  settle open candidates, then list work no candidate covers
-  assembly launch ID                              start a candidate's build on this machine's desktop
-  assembly status                                 check limits, Entire login, deck check, phone builds, free space
-  assembly test-preview [--worktree PATH]          build and test the committed trial for this world in the workshop viewer
-  assembly onboard LINK [--destinations assembly,host,android] [--inside] [--preview FILE] [--check "command"] [--copy-to-entire PROJECT]       add a world to the workshop from its entire.com or github.com link;
+  wayfinder retry ID | wayfinder rebuild ID         retry the full submission, or only the build, again on the same commit
+  wayfinder check                                  settle open candidates, then list work no candidate covers
+  wayfinder launch ID                              start a candidate's build on this machine's desktop
+  wayfinder status                                 check limits, Entire login, deck check, phone builds, free space
+  wayfinder test-preview [--worktree PATH]          build and test the committed trial for this world in the workshop viewer
+  wayfinder onboard LINK [--destinations workshop,host,android] [--inside] [--preview FILE] [--check "command"] [--copy-to-entire PROJECT]       add a world to the workshop from its entire.com or github.com link;
                                                   the test command is found in the repository when not given
-  assembly projects                               the worlds set up so far and what is left for the owner
+  wayfinder projects                               the worlds set up so far and what is left for the owner
 
 An agent must not run accept, reject or onboard on its own; they are the owner's.`;
 
@@ -56,7 +56,7 @@ const PROMPT_LIMIT = 100000; // one command-line argument holds 128 KiB at most
 
 let config: ReturnType<typeof loadConfig>;
 let store: Store;
-let executable = "assembly";
+let executable = "wayfinder";
 let json = false;
 let activeCommand = "help";
 const self = resolve(process.argv[1] ?? fileURLToPath(import.meta.url));
@@ -93,7 +93,7 @@ const agents: Agents = {
     const minutes = Math.max(1, Math.round(request.timeoutMs / 60000));
     const started = await paseo([
       "run", "--provider", request.provider, ...(request.mode ? ["--mode", request.mode] : []),
-      "--cwd", request.cwd, "--title", request.title, "--label", "assembly=reviewer",
+      "--cwd", request.cwd, "--title", request.title, "--label", "workshop=reviewer",
       "--wait-timeout", `${minutes}m`, "--json", prompt,
     ], request.timeoutMs + 60000);
     const id = /"agentId":\s*"([^"]+)"/.exec(started.out)?.[1];
@@ -207,9 +207,8 @@ async function main(args: string[]): Promise<number> {
   Use --last-feedback= when show reports an empty lastFeedback.
   wayfinder feedback-recover ID TOKEN delivered|unsent   record an observed outcome
   Add --json before a command for the protocol-1 response.
-  Existing assembly records and assembly.json keep their names alongside workshop.json.
 ` : "";
-    const usage = (executable === "wayfinder" ? USAGE.replaceAll(/\bassembly(?=[: ])/g, "wayfinder") : USAGE) + extra;
+    const usage = USAGE + extra;
     return emit({ usage }, usage);
   }
   config = loadConfig();
@@ -265,7 +264,7 @@ async function main(args: string[]): Promise<number> {
       const all = store.list().sort((a, b) => order[attention(a)] - order[attention(b)] || b.updatedAt.localeCompare(a.updatedAt));
       if (json) return emit({ candidates: all.map(c => ({ ...candidateIdentity(c), stage: c.stage, title: c.title, branch: c.branch, actions: actionsFor(c), attention: attention(c) })) });
       if (!all.some((c) => attention(c) === "waiting")) console.log("Nothing is waiting for you.");
-      // One candidate per physical line; full evidence remains in `assembly show ID`.
+      // One candidate per physical line; full evidence remains in `wayfinder show ID`.
       for (const c of all.slice(0, 40)) {
         const title = c.title.replaceAll(/\s+/g, " ");
         console.log(`${c.id}  [${stageLabel(c)}]  ${c.project}  ${c.branch}  ${c.commit.slice(0, 7)}  round ${c.round}  "${title}"`);
@@ -295,7 +294,7 @@ async function main(args: string[]): Promise<number> {
     case "retry":
     case "rebuild":
     case "feedback": {
-      if (!rest[0]) return fail(`${command} needs a candidate id (assembly list)`);
+      if (!rest[0]) return fail(`${command} needs a candidate id (wayfinder list)`);
       const words: string[] = [];
       const marks: Mark[] = [];
       let intent: Intent = "change";
@@ -337,7 +336,7 @@ async function main(args: string[]): Promise<number> {
       console.log(outcome.message);
       // The card's Continue setup has no place here: from a terminal the values come by the environment.
       if (outcome.requiredInputs?.length) {
-        console.log(`\nFrom a terminal, give them in the environment: ${outcome.requiredInputs.map((input) => `${input.name}=...`).join(" ")} assembly launch ${rest[0]}`);
+        console.log(`\nFrom a terminal, give them in the environment: ${outcome.requiredInputs.map((input) => `${input.name}=...`).join(" ")} wayfinder launch ${rest[0]}`);
       }
       return outcome.ok ? 0 : 1;
     }
@@ -373,7 +372,7 @@ async function main(args: string[]): Promise<number> {
       } catch (error) {
         const message = String((error as Error).message);
         return fail(splitNotice(message).code ? message : notice("trial-setup-check",
-          "I left the project as it was.", message, "Correct the trial setup and run assembly test-preview again."));
+          "I left the project as it was.", message, "Correct the trial setup and run wayfinder test-preview again."));
       }
     }
     case "onboard": {
@@ -382,15 +381,15 @@ async function main(args: string[]): Promise<number> {
       const checks = rest.flatMap((arg, at) => (arg === "--check" && rest[at + 1] ? [rest[at + 1]] : []));
       const at = rest.indexOf("--copy-to-entire");
       const destination = at < 0 ? undefined : rest[at + 1] || config.onboard.entireProject;
-      if (at >= 0 && (!destination || destination.startsWith("--"))) return fail(notice("entire-destination-missing", "Repository setup has not started.", "The copy option needs an Entire project.", "Run assembly onboard LINK --copy-to-entire PROJECT."));
+      if (at >= 0 && (!destination || destination.startsWith("--"))) return fail(notice("entire-destination-missing", "Repository setup has not started.", "The copy option needs an Entire project.", "Run wayfinder onboard LINK --copy-to-entire PROJECT."));
       const pos = rest.indexOf("--preview");
       const preview = pos < 0 ? undefined : rest[pos + 1];
       if (pos >= 0 && (!preview || preview.startsWith("--"))) return fail(previewPathNotice);
       const index = rest.indexOf("--destinations");
       const destinations = index < 0 ? undefined : rest[index + 1]?.split(",");
-      if (index >= 0 && !destinationList(destinations)) return fail("--destinations needs distinct assembly, host or android entries");
+      if (index >= 0 && !destinationList(destinations)) return fail("--destinations needs distinct workshop, host or android entries");
       const defaults = destinationList(destinations) ? destinations : undefined;
-      const done = await new Onboard(config).run(rest[0], checks, destination, rest.includes("--inside") || !!preview || defaults?.includes("assembly"), preview, defaults);
+      const done = await new Onboard(config).run(rest[0], checks, destination, rest.includes("--inside") || !!preview || defaults?.includes("workshop"), preview, defaults);
       const stopped = done.trialCheck?.state === "failed" || done.steps.some(step => step.state === "failed");
       if (json) return emit(done, undefined, stopped ? 1 : 0, "project-setup-incomplete");
       printSetup(done);
@@ -418,7 +417,7 @@ function printSetup(entry: Onboarding): void {
       const quote = (arg: string) => "'" + arg.replaceAll("'", "'\\''") + "'";
       const args = [entry.link, ...(entry.destinations?.length ? ["--destinations", entry.destinations.join(",")] : []), ...(entry.inside ? ["--inside"] : []), ...(entry.preview ? ["--preview", entry.preview] : []), ...(entry.copyToEntire ? ["--copy-to-entire", entry.copyToEntire] : []),
         ...(entry.checks ?? []).flatMap(check => ["--check", check])];
-      console.log([...paragraphs, ...(step.url ? [step.url] : []), "assembly onboard " + args.map(quote).join(" "), code].join("\n\n"));
+      console.log([...paragraphs, ...(step.url ? [step.url] : []), "wayfinder onboard " + args.map(quote).join(" "), code].join("\n\n"));
     } else console.log(`  ${step.state.padEnd(7)} ${step.label}: ${step.note}`);
   }
 }
@@ -430,22 +429,17 @@ function emit(value: unknown, message?: string, code = 0, errorCode?: string): n
 }
 
 function emitOutcome(outcome: Awaited<ReturnType<Line["act"]>>, value?: unknown): number {
-  if (!json && executable === "assembly") {
-    console.log(outcome.message);
-    return outcome.ok ? 0 : 1;
-  }
   return emit(value ?? { message: outcome.message }, outcome.message, outcome.ok ? 0 : 1);
 }
 
 function fail(message: string, code = "invalid-request", action = `Read ${executable} help for the command's arguments.`, exitCode = 1): number {
   const supplied = splitNotice(message).code;
   if (json || supplied) return emit(undefined, message, exitCode, supplied ?? code);
-  if (executable === "assembly") return emit(undefined, `assembly: ${message}`, exitCode);
   const [text] = failure(code, "I left the delivery records as they were.", message, action);
   return emit(undefined, text, exitCode, code);
 }
 
-export function launch(name: "assembly" | "wayfinder"): void {
+export function launch(name: "wayfinder" = "wayfinder"): void {
   executable = name;
   const args = process.argv.slice(2);
   json = args[0] === "--json" || (name === "wayfinder" && !args.includes("--") && args.at(-1) === "--json");

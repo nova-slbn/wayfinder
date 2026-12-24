@@ -42,17 +42,17 @@ const GUIDE = [
   "Use concise titles. Explain what changed and how the owner can try it.",
   "Make setup automatic from the first click: for artifacts add build.setup.command (an idempotent installer) and",
   "build.launch where applicable. Obtain configuration automatically; declare setup.inputs only for values that",
-  "cannot be obtained otherwise. Use WORKSHOP_MODE (or ASSEMBLY_MODE, trial or accepted) to keep trials separate from accepted installs.",
+  "cannot be obtained otherwise. Use WORKSHOP_MODE (trial or accepted) to keep trials separate from accepted installs.",
   "When the change is complete and committed, submit it once with a short title and a summary of what was asked,",
   "what you did and what the owner should try: call the submit_candidate tool if you have it, otherwise run",
   "`wayfinder submit --title \"...\" --summary \"...\"` in this worktree. The workshop then runs the project's checks, an",
   "independent review and a trial build, and the owner decides. Resubmit for requested changes and failed checks.",
   "Answer questions, observations and experiments in chat. State significant limits with --unverified.",
-  "The owner tries a candidate from its card alone, through the links the project's `build` in workshop.json (or assembly.json)",
+  "The owner tries a candidate from its card alone, through the links the project's `build` in workshop.json",
   "produces: whatever else is needed to try your work (a host app in the version you tested with, a runtime, sample",
   "data) is part of the deliverable, so add it to the build's outputs and put the steps in its `try`.",
   "Say how the owner should try it: a trial form (run, device, host, data, looks, words or evidence; the project's",
-  "`trial.form` in workshop.json or assembly.json is the default) and the things to try, each with what should happen. The owner marks",
+  "`trial.form` in workshop.json is the default) and the things to try, each with what should happen. The owner marks",
   "each one works or fails. A change that acts on the owner's own data uses the data form with a dry run as proof,",
   "never a trial that cannot show it; a change to looks gives pictures; a change with nothing to run gives evidence.",
   "For a runnable web proof, attach a self-contained HTML build or set proof to build:LABEL for a declared single-file HTML output. A single looks item automatically uses the only labeled HTML output. The first small live scene opens on the card; larger scenes have a Try button.",
@@ -60,7 +60,7 @@ const GUIDE = [
   "A change spread over repositories names the others in `with` so they are accepted together. With the command:",
   "`wayfinder submit --title ... --summary ... --form looks --item \"Title => what should happen\" --proof after.png`.",
   "For a follow-up on another branch in the same repository, use wayfinder submit --worktree PATH --after CANDIDATE-ID.",
-  "If the workshop says the project does not yet record how it is tested, add that to workshop.json (or assembly.json) in your branch",
+  "If the workshop says the project does not yet record how it is tested, add that to workshop.json in your branch",
   "as it tells you and submit again. Never run `wayfinder accept` or `wayfinder reject` unless the owner tells you to in",
   "this conversation.",
 ].join(" ");
@@ -86,7 +86,7 @@ function agentsOf(paseo: Paseo): Agents {
           title: request.title,
           prompt: request.prompt,
           background: true,
-          labels: { assembly: REVIEWER },
+          labels: { workshop: REVIEWER },
         });
       } catch (error) {
         return { text: null, error: `the reviewer could not be started: ${String((error as Error).message)}` };
@@ -119,7 +119,7 @@ function trialCard(candidate: Candidate, joined: Candidate[], canMarkup: boolean
   if (!trial) return null;
   const text = FORM_TEXT[trial.form];
   const shown = (url: string | undefined, published: boolean, markup: boolean, live: boolean) => {
-    if (!url || (live && !permits(trial.destinations, "assembly")) || candidate.stage === "rejected") return null;
+    if (!url || (live && !permits(trial.destinations, "workshop")) || candidate.stage === "rejected") return null;
     const media = published ? mediaKind(url) : null;
     return { url, media, live, markup: canMarkup && markup };
   };
@@ -150,11 +150,11 @@ function card(candidate: Candidate, name: string, view: View & { data: string; f
       (build.kind === "artifact" && !!(build.launch?.length || build.setup) && !!build.tree));
   const canCapture = permits(intent, "host") && actions.includes("feedback") && supportsNativeMarks(candidate);
   const launchable = native && (decided || setupOnly || permits(intent, "host"));
-  const compactUrl = permits(intent, "assembly") && actions.includes("feedback") &&
+  const compactUrl = permits(intent, "workshop") && actions.includes("feedback") &&
     candidate.trial?.items.some(item => hostedLiveProof(item, "proof"))
     ? view.compactUrl?.(candidate.id, candidate.commit, candidate.round) : undefined;
   const unavailableDestinations = !intent?.automatic && (candidate.stage === "ready" || candidate.stage === "failed")
-    ? intent?.requested.filter(d => !(d === "assembly" && compactUrl) && !(d === "host" && native && !setupOnly)) : undefined;
+    ? intent?.requested.filter(d => !(d === "workshop" && compactUrl) && !(d === "host" && native && !setupOnly)) : undefined;
   const tone: Card["tone"] =
     candidate.stage === "ready" ? "ready"
     : candidate.event.code === "merged-not-installed" ? "warn"
@@ -179,7 +179,7 @@ function card(candidate: Candidate, name: string, view: View & { data: string; f
     build: build?.version ?? null,
     launcher: build?.kind === "deck" && build.version ? (build.launcher ?? null) : null,
     url: build?.url ?? null,
-    links: candidate.stage === "rejected" ? [] : (build?.links ?? []).filter(link => permits(intent, "assembly") || !candidate.trial?.items.some(item => hostedLiveProof(item, "proof") === link.url || hostedLiveProof(item, "before") === link.url)).map((link) => ({ ...link, media: link.open ? null : mediaKind(link.url) })),
+    links: candidate.stage === "rejected" ? [] : (build?.links ?? []).filter(link => permits(intent, "workshop") || !candidate.trial?.items.some(item => hostedLiveProof(item, "proof") === link.url || hostedLiveProof(item, "before") === link.url)).map((link) => ({ ...link, media: link.open ? null : mediaKind(link.url) })),
     githubReview: candidate.event.code === "github-review" ? candidate.event.detail : undefined,
     compactUrl,
     canCapture, nativeFrames: captureHistory(view.data, candidate.id),
@@ -227,7 +227,7 @@ export function contributeServer(server: PluginServerContext, options?: {
   downloads.compactTrial = id => {
     const candidate = store.get(id);
     if (!candidate?.trial || !actionsFor(candidate).includes("feedback")) return null;
-    const canPreview = permits(candidate.trial.destinations, "assembly");
+    const canPreview = permits(candidate.trial.destinations, "workshop");
     const native = supportsNativeMarks(candidate) && permits(candidate.trial.destinations, "host");
     if (!canPreview && !native) return null;
     const { works, fails } = FORM_TEXT[candidate.trial.form];
@@ -264,7 +264,7 @@ export function contributeServer(server: PluginServerContext, options?: {
   function reconcile(active: Line, startup: boolean): void {
     if (reconciliation) return;
     reconciliation = active.reconcile(startup)
-      .catch(error => console.error("assembly reconciliation:", error))
+      .catch(error => console.error("workshop reconciliation:", error))
       .finally(() => { reconciliation = undefined; });
   }
   const pass = async () => {
@@ -291,14 +291,14 @@ export function contributeServer(server: PluginServerContext, options?: {
   };
   const tick = setInterval(() => {
     if (stopping || activePass) return;
-    activePass = pass().catch(error => console.error("assembly worker:", error)).finally(() => { activePass = undefined; });
+    activePass = pass().catch(error => console.error("workshop worker:", error)).finally(() => { activePass = undefined; });
   }, 2000);
 
   const submit = defineAgentTool({
     name: "submit_candidate",
     title: "Submit candidate",
     description:
-      "Hand your committed work to the owner's assembly line: project checks, an independent review by another agent, " +
+      "Hand your committed work to the owner's workshop: project checks, an independent review by another agent, " +
       "a trial build, then the owner's decision. Call it once the change is complete and committed on your branch. " +
       "It returns at once; results arrive later as a message.",
     input: z.object({
@@ -332,12 +332,12 @@ export function contributeServer(server: PluginServerContext, options?: {
 
   server.addHook("agent.open.before", async ({ request }, { paseo }) => {
     lineFor(paseo);
-    if (request.labels?.assembly === REVIEWER || request.purpose !== "interactive") return;
+    if (request.labels?.workshop === REVIEWER || request.purpose !== "interactive") return;
     try {
       const top = await worktreeTop(request.cwd);
       if (!top || !readProject(top)) return;
     } catch (error) {
-      console.error(`assembly: ${request.cwd}: ${String((error as Error).message)}`);
+      console.error(`workshop: ${request.cwd}: ${String((error as Error).message)}`);
       return;
     }
     return {
@@ -422,7 +422,7 @@ export function contributeServer(server: PluginServerContext, options?: {
   });
   server.handle(settleFeedbackRpc, (input, { paseo }) =>
     lineFor(paseo).settleFeedback(input.id, input.token, input.outcome === "delivered"));
-  server.handle(onboardRpc, (input) => onboard.start(input.link, input.check ? [input.check] : [], input.copyToEntire, input.inside || input.destinations?.includes("assembly"), input.preview, input.destinations));
+  server.handle(onboardRpc, (input) => onboard.start(input.link, input.check ? [input.check] : [], input.copyToEntire, input.inside || input.destinations?.includes("workshop"), input.preview, input.destinations));
   server.handle(testTrialRpc, input => onboard.testTrial(input.id));
   server.handle(confirmProjectRpc, (input) => onboard.confirm(input.id));
   server.handle(useVersionRpc, async (input) => {

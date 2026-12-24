@@ -28,7 +28,7 @@ export function sandboxed(request: SandboxRequest): Promise<RunResult> {
     "--tmpfs", homedir(),
     ...(request.readOnly ?? []).flatMap((path) => ["--ro-bind", path, path]),
     "--bind", request.work, request.work,
-    ...Object.keys(process.env).filter(name => name.startsWith("ASSEMBLY_INPUT_")).flatMap(name => ["--unsetenv", name]),
+    ...Object.keys(process.env).filter(name => name.startsWith("WORKSHOP_INPUT_")).flatMap(name => ["--unsetenv", name]),
     ...Object.entries(env).flatMap(([name, value]) => ["--setenv", name, value]),
     "--chdir", request.cwd, "--", ...request.command,
   ];

@@ -32,8 +32,8 @@ export function sampleEvidence(template: string) {
       revision: "bc14d13af8df" + "0".repeat(28),
       freshness: "different revision",
       stations: {
-        start: { role: "human", label: "Submit a change", method: "A submission names the project and the commit under review.", sources: [source("assembly/submit.ts", "submit", "12-30", "export async function submit(title, summary) {}")] },
-        chat: { role: "human", label: "Ask a question", method: "A question in the conversation reaches the same agent that built the trial.", sources: [source("assembly/ask.ts", "ask", "4-19", "export async function ask(text) {}")] },
+        start: { role: "human", label: "Submit a change", method: "A submission names the project and the commit under review.", sources: [source("workshop/submit.ts", "submit", "12-30", "export async function submit(title, summary) {}")] },
+        chat: { role: "human", label: "Ask a question", method: "A question in the conversation reaches the same agent that built the trial.", sources: [source("workshop/ask.ts", "ask", "4-19", "export async function ask(text) {}")] },
       },
       routes: [["start", "chat", "main", "a trial is ready"]],
       positions: { start: [0, 0], chat: [0, 1] },

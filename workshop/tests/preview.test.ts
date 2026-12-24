@@ -17,8 +17,8 @@ test("inside review discovers only a supported locked Vite app or a supplied tri
   writeFileSync(join(root, "package-lock.json"), '{"packages":{"node_modules/vite":{"version":"7.0.1"}}}');
   assert.equal(discoverPreview(root, true)?.preset, "vite");
   assert.equal(discoverPreview(root), undefined);
-  writeFileSync(join(root, "assembly-trial.html"), "<button>Trial</button>");
-  assert.deepEqual(discoverPreview(root), { path: "assembly-trial.html" });
+  writeFileSync(join(root, "workshop-trial.html"), "<button>Trial</button>");
+  assert.deepEqual(discoverPreview(root), { path: "workshop-trial.html" });
 });
 
 test("review setup validates the build and the interaction as a pair", () => {
@@ -43,21 +43,21 @@ test("a project default requires a live trial and the task can override it", asy
 
 test("project destination defaults, additions, exclusions and replacements resolve at submission", async () => {
   const project: ProjectConfig = {id:"sample", base:"main", build:{deck:"sample"}, checks:[], review:false,
-    trial:{form:"run", destinations:["assembly","host"], preview:{path:"trial.html"}}};
+    trial:{form:"run", destinations:["workshop","host"], preview:{path:"trial.html"}}};
   const items = [{title:"Try",expect:"Opens"}];
   const cases: [import("../shared/destinations.ts").DestinationChanges | undefined, string[]][] = [
-    [undefined, ["assembly","host"]],
-    [{add:["android"]}, ["assembly","host","android"]],
+    [undefined, ["workshop","host"]],
+    [{add:["android"]}, ["workshop","host","android"]],
     [{only:["android"]}, ["android"]],
-    [{exclude:["host"]}, ["assembly"]],
+    [{exclude:["host"]}, ["workshop"]],
   ];
   for (const [edits, expected] of cases) {
     const result = await planTrial(".", "", "", project, {items, destinations:edits});
     assert.ok(result.ok);
     assert.deepEqual(result.trial.destinations?.requested, expected);
-    assert.deepEqual(result.trial.destinations?.defaults, ["assembly","host"]);
+    assert.deepEqual(result.trial.destinations?.defaults, ["workshop","host"]);
     assert.deepEqual(result.trial.destinations?.changes, edits);
-    assert.equal(!!result.trial.inside, expected.some(d => d === "assembly"));
+    assert.equal(!!result.trial.inside, expected.some(d => d === "workshop"));
   }
   assert.equal((await planTrial(".", "", "", project, {items, destinations:{only:["android"], add:["host"]}})).ok,false);
   const legacy = {...project, trial:undefined};

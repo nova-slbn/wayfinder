@@ -146,7 +146,7 @@ export function notInstalledNotice(candidate: Candidate): string {
     : `The installer stopped at: ${lastLine(detail) || "nothing"}`;
   return notice("merged-not-installed",
     `Merged as ${short(candidate.deployed?.commit)}. The accepted version is not installed.`, cause,
-    `Choose Install accepted version on the card, or run assembly launch ${candidate.id}.`);
+    `Choose Install accepted version on the card, or run wayfinder launch ${candidate.id}.`);
 }
 
 /** A decision went through, but the trial installation is still where its setup put it. */

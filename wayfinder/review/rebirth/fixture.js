@@ -31,10 +31,10 @@ window.W={
  workshopFoot:['find unsubmitted work','host status','check now'],
  memos:[['Windows capture stays unobserved','sleight','Wednesday'],['Phone checks used emulation','wayfinder','Tuesday']],
  versions:[['0.9.2','sleight','accepted','Tuesday'],['0.9.1','sleight','accepted','3 Dec'],['0.3.3','wayfinder','accepted','17 Dec']],
- worlds:[{name:'sleight',path:'~/entire/sleight',rev:'4c89f0305d1a',state:'1 trial ready',dest:'assembly deck',maps:1},
-         {name:'vinylseek',path:'~/entire/vinylseek',rev:'015fdb6a2c11',state:'nothing waiting',dest:'assembly deck',maps:2},
-         {name:'wayfinder',path:'~/projects/wayfinder',rev:'bc14d13af8df',state:'not set up',dest:'paseo plugin',maps:2}],
- world:{name:'sleight',setup:[['checkout','~/entire/sleight','found'],['recipe','assembly.json','committed'],['destination','assembly deck','preferred'],['permissions','read project · run build','granted']],
+ worlds:[{name:'sleight',path:'~/entire/sleight',rev:'4c89f0305d1a',state:'1 trial ready',dest:'workshop deck',maps:1},
+         {name:'vinylseek',path:'~/entire/vinylseek',rev:'015fdb6a2c11',state:'nothing waiting',dest:'workshop deck',maps:2},
+         {name:'wayfinder',path:'~/entire/wayfinder',rev:'bc14d13af8df',state:'not set up',dest:'paseo plugin',maps:2}],
+ world:{name:'sleight',setup:[['checkout','~/entire/sleight','found'],['recipe','workshop.json','committed'],['destination','workshop deck','preferred'],['permissions','read project · run build','granted']],
   session:'project session · 4c89f0305d1a',tasks:['continue','outstanding work','review stale trials','review map'],
   destinations:[['preferred','workshop preview'],['fallback','browser preview']],saveDest:'save destinations',
   permissions:[['read / fetch','allow'],['push branch','allow'],['merge','inherit'],['force push','deny']],saveRule:'save rule',
@@ -80,7 +80,7 @@ window.W={
    {name:'agent instructions',rows:[['interactive replies','on'],['instructions for new sessions','default']]},
    {name:'repair sessions',rows:[['provider','codex'],['model','default'],['new sessions','ask first']],dirty:1},
    {name:'network and web lookups',rows:[['web lookups','follow conversation'],['downloads bind to','127.0.0.1']]},
-   {name:'files',rows:[['extra folders','~/Documents/assembly deck'],['','~/entire/sleight']],apply:'apply folder changes'}],dirty:['model','default','opus'],save:'save'},
+   {name:'files',rows:[['extra folders','~/Documents/workshop deck'],['','~/entire/sleight']],apply:'apply folder changes'}],dirty:['model','default','opus'],save:'save'},
  browser:{title:'wayfinder',end:'end session',select:'sleight · last note · round 2',panes:['your feedback','trial 2','source'],tools:['check revision','fit','actual size'],mark:'private mark'}
 };
 // sleight map proof, redrawn from the fixture above

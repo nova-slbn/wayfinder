@@ -61,14 +61,14 @@ export function reports(card: Card): Report[] {
   const check = card.checkEvidence;
   if (check) {
     // The whole commit is in the evidence fold; a name this long would not fit a leaf.
-    const name = `Assembly checks ${check.ok ? "passed" : "failed"} · ${card.commit.slice(0, 12)}`;
+    const name = `Workshop checks ${check.ok ? "passed" : "failed"} · ${card.commit.slice(0, 12)}`;
     list.push({
       name,
       label: name,
       url: check.url,
       media: "text",
       kind: check.commandsChanged ? "commands changed" : "run log",
-      detail: "Assembly captured the commands, output and exit statuses. The submitted revision supplies the code and tests those commands exercise.",
+      detail: "Workshop captured the commands, output and exit statuses. The submitted revision supplies the code and tests those commands exercise.",
     });
   }
   for (const link of card.links) if (link.media) list.push({ name: shortName(link.url), label: link.label, url: link.url, media: link.media, kind: kindWord(link.media) });
@@ -131,7 +131,7 @@ export function stripWays(list: Way[], room: number, most = 3): { shown: Way[]; 
 export const launching = (card: Card, values: Record<string, string>) => ({ id: card.id, revision: card.revision, round: card.round, values });
 export const windowing = (card: Card) => ({ id: card.id, revision: card.revision, round: card.round });
 export const unavailable = (d: Place) =>
-  destinationLabels[d] + " · " + (d === "android" ? "Device launch unavailable. An APK download is separate." : d === "assembly" ? "No live preview available for this round." : "No native launch available for this round.");
+  destinationLabels[d] + " · " + (d === "android" ? "Device launch unavailable. An APK download is separate." : d === "workshop" ? "No live preview available for this round." : "No native launch available for this round.");
 
 /** A saved trial mark is named by the time in its key. */
 export const frameTime = (key: string) => key.slice(9, 11) + ":" + key.slice(11, 13) + ":" + key.slice(13, 15) + " UTC";

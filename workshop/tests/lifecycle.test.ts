@@ -17,7 +17,7 @@ import { Line, actionsFor, type Agents } from "../server/core/line.ts";
 import { Store, type Candidate } from "../server/core/store.ts";
 import { publishedUrls, stageProofs } from "../server/core/trial.ts";
 
-const root = mkdtempSync(join(tmpdir(), "assembly-lifecycle-"));
+const root = mkdtempSync(join(tmpdir(), "workshop-lifecycle-"));
 let config: Config;
 let store: Store;
 let deck: Deck;
@@ -44,9 +44,9 @@ function line(): Line {
 function project(name: string): string {
   const repo = join(root, name);
   mkdirSync(repo);
-  writeFileSync(join(repo, "assembly.json"), JSON.stringify({
+  writeFileSync(join(repo, "workshop.json"), JSON.stringify({
     id: name, checks: ["true"], review: false,
-    build: { command: ["sh", "-c", "mkdir -p out && echo $ASSEMBLY_COMMIT > out/build.txt"], outputs: [{ path: "out/build.txt", label: "Build" }] },
+    build: { command: ["sh", "-c", "mkdir -p out && echo $WORKSHOP_COMMIT > out/build.txt"], outputs: [{ path: "out/build.txt", label: "Build" }] },
   }));
   sh(repo, "git init -q -b main && git add -A && git -c user.name=t -c user.email=t@t commit -q -m first");
   return repo;
@@ -70,7 +70,7 @@ async function submit(l: Line, tree: string, title = "Change"): Promise<Candidat
 
 before(async () => {
   config = { ...defaults(root), reviewers: { default: "stand-in/reviewer" } };
-  config.repo = join(root, "assembly");
+  config.repo = join(root, "workshop");
   config.data = join(root, "data");
   config.deck = join(root, "deck");
   config.notifyThroughAgent = false;
@@ -119,7 +119,7 @@ test("checks and trial use the submitted revision while the author removes and r
   const tree = work(repo, "feat");
   const entered = join(root, "isolated-entered");
   const proceed = join(root, "isolated-proceed");
-  const file = join(tree, "assembly.json");
+  const file = join(tree, "workshop.json");
   const recipe = JSON.parse(readFileSync(file, "utf8"));
   recipe.checks = [`test ! -e .venv && mkdir .venv && touch .venv/prepared`,
     `touch "${entered}"; while [ ! -f "${proceed}" ]; do sleep 0.05; done; test -f feat.txt && test -f .venv/prepared`];
@@ -132,7 +132,7 @@ test("checks and trial use the submitted revision while the author removes and r
     const deadline = Date.now() + 5000;
     while (!existsSync(entered) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
     assert.equal(existsSync(entered), true);
-    sh(tree, "git rm -q assembly.json && git mv feat.txt renamed.txt && git commit -q -m next");
+    sh(tree, "git rm -q workshop.json && git mv feat.txt renamed.txt && git commit -q -m next");
   } finally {
     writeFileSync(proceed, "");
   }
@@ -147,7 +147,7 @@ test("checks and trial use the submitted revision while the author removes and r
 test("the same line picks up a new check timeout and keeps its watchdog above it", async () => {
   const repo = project("limits");
   const tree = work(repo, "feat");
-  writeFileSync(join(tree, "assembly.json"), JSON.stringify({ id: "limits", checks: ["echo recorded-output; sleep 2"], review: false }));
+  writeFileSync(join(tree, "workshop.json"), JSON.stringify({ id: "limits", checks: ["echo recorded-output; sleep 2"], review: false }));
   sh(tree, "git commit -qam check");
   const settings = join(root, "limits.json");
   const set = (seconds: number) => writeFileSync(settings,
@@ -268,9 +268,9 @@ test("a built web proof opens from the pinned output and delivers its saved befo
   const tree = work(repo, "web");
   const html = "<!doctype html><button>Choose day</button>" + " ".repeat(LIVE_CHUNK) + "✓";
   writeFileSync(join(tree, "trial.html"), html);
-  writeFileSync(join(tree, "assembly.json"), JSON.stringify({ id: "live-proof", checks: ["true"], review: false,
+  writeFileSync(join(tree, "workshop.json"), JSON.stringify({ id: "live-proof", checks: ["true"], review: false,
     build: { outputs: [{ path: "trial.html", label: "Web trial" }] } }));
-  sh(tree, "git add trial.html assembly.json && git commit -qm 'web trial'");
+  sh(tree, "git add trial.html workshop.json && git commit -qm 'web trial'");
   const sent: { to: string; text: string; images: number }[] = [];
   const l = new Line({ config, store, deck, entire, downloads, agents: { ...agents, async send(to, text, images) {
     sent.push({ to, text, images: images?.length ?? 0 });
@@ -333,15 +333,15 @@ test("a stacked CLI submission from another worktree reaches its agent and waits
   sh(child, "echo child > child.txt && git add -A && git commit -qm child");
   const home = join(root, "stacked-cli-home");
   const commands = join(home, "bin");
-  mkdirSync(join(home, ".config", "assembly"), { recursive: true });
+  mkdirSync(join(home, ".config", "workshop"), { recursive: true });
   mkdirSync(commands);
-  writeFileSync(join(home, ".config", "assembly", "config.json"), JSON.stringify(config));
+  writeFileSync(join(home, ".config", "workshop", "config.json"), JSON.stringify(config));
   writeFileSync(join(commands, "paseo"), "#!/bin/sh\n[ \"$1\" = inspect ] && [ \"$2\" = stacking-agent ] || exit 2\nprintf '%s\\n' '{\"Provider\":\"codex\"}'\n", { mode: 0o755 });
   const alive = join(config.data, "plugin.alive");
   writeFileSync(alive, "1");
   let outcome: string;
   try {
-    outcome = execFileSync(process.execPath, [join(import.meta.dirname, "../cli/assembly.ts"), "submit",
+    outcome = execFileSync(process.execPath, [join(import.meta.dirname, "../cli/wayfinder.ts"), "submit",
       "--title", "Second candidate", "--summary", "Built on the first candidate.", "--worktree", child, "--after", first.id],
       { cwd: parent, env: { ...process.env, HOME: home, PATH: `${commands}:${process.env.PATH}`, PASEO_AGENT_ID: "stacking-agent" }, encoding: "utf8" });
   } finally {
@@ -655,9 +655,9 @@ test("a record from the removed trial-only mode is published and accepted the wa
   assert.equal(sh(repo, "git rev-parse main"), base); // the local base is the owner's to move
 });
 
-test("a trialOnly key left in assembly.json changes nothing: the origin is used and Accept is offered", async () => {
+test("a trialOnly key left in workshop.json changes nothing: the origin is used and Accept is offered", async () => {
   const repo = project("key-left-behind");
-  const manifest = join(repo, "assembly.json");
+  const manifest = join(repo, "workshop.json");
   writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), trialOnly: true }));
   sh(repo, 'git -c user.name=t -c user.email=t@t commit -qam "a key from the removed mode"');
   const origin = join(root, "key-left-behind-origin.git");
@@ -806,7 +806,7 @@ test("retention deletes nothing for a command name that is not one, and nothing 
     child.kill();
     await new Promise((resolve) => child.once("exit", resolve));
     // Started from its unpacked copy, under a cache folder the launch environment chose.
-    const unpacked = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)", join(root, "another-cache", "assembly-deck", "still-running", versions[0], "AppRun")], { stdio: "ignore" });
+    const unpacked = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)", join(root, "another-cache", "workshop-deck", "still-running", versions[0], "AppRun")], { stdio: "ignore" });
     try {
       await new Promise((resolve) => setTimeout(resolve, 200));
       line().prune();

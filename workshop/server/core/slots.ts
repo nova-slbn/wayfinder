@@ -223,7 +223,7 @@ export async function sweepOrphans(config: Config): Promise<string[]> {
   if (!existsSync(folder)) return [];
   const stopped: string[] = [];
   for (const unit of readdirSync(folder)) {
-    if (!/^assembly-build-[0-9a-f-]+$/.test(unit)) continue;
+    if (!/^workshop-build-[0-9a-f-]+$/.test(unit)) continue;
     try { // one record that cannot be handled never keeps the sweep from the others
       if (held(join(folder, unit))) continue;
       await stopUnit(unit);
@@ -265,7 +265,7 @@ export async function capped(config: Config, command: string[], timeoutMs?: numb
   const { memoryMax, memorySwapMax, nice } = config.heavyWork.builds;
   const lower = ["nice", "-n", String(nice), ...command];
   if (!(await scopesWork())) return { argv: lower, sweep: async () => undefined };
-  const unit = `assembly-build-${randomUUID()}`;
+  const unit = `workshop-build-${randomUUID()}`;
   const units = join(config.data, "slots", "units");
   mkdirSync(units, { recursive: true });
   // The record is held by this process for as long as the build runs: a record nobody holds is an orphan.

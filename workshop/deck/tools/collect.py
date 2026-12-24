@@ -70,7 +70,7 @@ GATE = 'iterate'  # unused here: this deck has no gates (a protected main branch
 DOCS = ('AGENTS.md', 'README.md', 'CLAUDE.md')  # the folder's standard, written from this build
 OWN_TOOLS = ('install-release.py', 'runtime.py', 'runtimes.json', 'commands.json')  # once kept in the folder
 SHIM = '''#!/usr/bin/env python3
-"""The assembly deck's tools are part of the assembly plugin's repository (deck/tools) and run from there.
+"""The workshop deck's tools are part of the workshop plugin's repository (deck/tools) and run from there.
 
   collect.py ARGS...   run them on this folder
 
@@ -89,8 +89,8 @@ os.execv(sys.executable, [sys.executable, '-B', str(tools), *sys.argv[1:]])
 '''.replace('@CODE@', repr(str(CODE)))
 
 
-# A project can carry its own build recipe in its assembly.json ("build": {"deck": NAME, "recipe": {...}}).
-# The assembly line hands it over for each build: "build NAME --ref COMMIT --recipe FILE". Under the deck's
+# A project can carry its own build recipe in its workshop.json ("build": {"deck": NAME, "recipe": {...}}).
+# The workshop hands it over for each build: "build NAME --ref COMMIT --recipe FILE". Under the deck's
 # lock that build
 #   - adds NAME to commands.json with this recipe when NAME is not listed yet, so the command, its project
 #     and everything that reads commands.json (check, status, full builds in incoming/) know it from its
@@ -177,7 +177,7 @@ def version_recipe(command, version=None):
 
 
 def handed_recipe(command, path):
-    """The recipe file the assembly line hands over, checked as strictly as a filed one."""
+    """The recipe file the workshop hands over, checked as strictly as a filed one."""
     recipe = json.loads(Path(path).read_text())
     problem = 'not a command name' if not COMMAND_NAME.fullmatch(command) else recipe_problem(recipe)
     if problem:
@@ -557,7 +557,7 @@ def launcher_text(command, entry, version="current"):
         require_image = '[ -f "$image" ] || exit 1\n' if version != 'current' else ''
         return head + f"""image=$(readlink -f -- "$base/releases/{command}/{version}/app.AppImage")
 {require_image}version=$(basename -- "$(dirname -- "$image")")
-cache=${{XDG_CACHE_HOME:-$HOME/.cache}}/assembly-deck/{command}
+cache=${{XDG_CACHE_HOME:-$HOME/.cache}}/workshop-deck/{command}
 if [ ! -x "$cache/$version/AppRun" ]; then
     mkdir -p "$cache"
     work=$(mktemp -d "$cache/.unpack.XXXXXX")
@@ -620,7 +620,7 @@ def behind(entry, filed, target):
 
 def prune(command, entry, log):
     """Automatic builds can be made again from git, so only the newest few are kept."""
-    # Assembly: the plugin's retention decides what is kept (server/core/line.ts, prune), because only it
+    # Workshop: the plugin's retention decides what is kept (server/core/line.ts, prune), because only it
     # knows which build was accepted and which belong to candidates still on trial.
     return
     keep = entry.get('keep', 3)
@@ -1017,13 +1017,13 @@ def check():
 
 
 def watch():
-    raise ValueError('this deck has no timer and no watcher: the assembly plugin starts every build')
+    raise ValueError('this deck has no timer and no watcher: the workshop plugin starts every build')
 
 
 def notify(notes):
     lines = [note for note in notes if 'now runs' in note or 'NOT updated' in note or 'NOT built' in note]
     if lines and shutil.which('notify-send'):
-        subprocess.run(['notify-send', '-a', 'assembly deck', 'assembly deck', '\n'.join(lines)], check=False)
+        subprocess.run(['notify-send', '-a', 'workshop deck', 'workshop deck', '\n'.join(lines)], check=False)
 
 
 def main(argv):
@@ -1040,7 +1040,7 @@ def main(argv):
     elif argv[0] == 'build' and (len(argv) == 2 or (len(argv) == 4 and argv[2] == '--ref')
                                  or (len(argv) == 6 and argv[2] == '--ref' and argv[4] == '--recipe')):
         recipe = None
-        if len(argv) == 6:  # the recipe the project carries at that commit, from the assembly line
+        if len(argv) == 6:  # the recipe the project carries at that commit, from the workshop
             recipe = handed_recipe(argv[1], argv[5])
         elif argv[1] not in listed():
             raise ValueError(f'{argv[1]} is not in commands.json')

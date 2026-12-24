@@ -23,7 +23,7 @@ const { outputFiles, metafile } = await build({
       const state={map:false,routes:{first:"Auto",fallback:"Auto"},rules:{},version:1,attempt:0};
       const finding=JSON.stringify([{station:"intake",evidence:"form.ts:12 reads the query, not the form.",method:"Reads the query string."},{station:"unknown-station",evidence:"No such station in this map.",method:"Remove it."}]);
       trial.projects=[
-        {id:"sleight",link:"https://entire.com/fixture/sleight",running:false,confirmed:true,updatedAt:"2026-12-17T10:00:00Z",destinations:["assembly"],inside:true,
+        {id:"sleight",link:"https://entire.com/fixture/sleight",running:false,confirmed:true,updatedAt:"2026-12-17T10:00:00Z",destinations:["workshop"],inside:true,
           steps:[{label:"Session hooks",state:"done",note:"Configured."},{label:"Branch protection",state:"already",note:"Already set on main."}]},
         {id:"lanes-between",link:"https://github.com/fixture/lanes-between",running:false,confirmed:false,updatedAt:"2026-12-16T10:00:00Z",checks:["npm test"],
           steps:[{label:"Setup files",state:"done",note:"Pushed to a branch."},{label:"Deploy key",state:"yours",note:"Add the key shown in the fixture to the repository."}]},
@@ -72,7 +72,7 @@ const { outputFiles, metafile } = await build({
           if(!trial.projects.find(p=>p.id===id)) trial.projects=[...trial.projects,{id,link,destinations,inside,preview,checks:check?[check]:undefined,copyToEntire,running:true,confirmed:false,updatedAt:new Date().toISOString(),steps:[]}];
           return {ok:true,message:"Setup started for "+id};
         },
-        "line.test_trial_setup":({id})=>{ trial.projects=trial.projects.map(p=>p.id===id?{...p,trialCheck:{id:"check-1",state:"passed",message:"The trial opened in assembly."}}:p); return {ok:true,message:"Checking"}; },
+        "line.test_trial_setup":({id})=>{ trial.projects=trial.projects.map(p=>p.id===id?{...p,trialCheck:{id:"check-1",state:"passed",message:"The trial opened in workshop."}}:p); return {ok:true,message:"Checking"}; },
         "line.project_confirm":({id})=>{ trial.projects=trial.projects.map(p=>p.id===id?{...p,confirmed:true}:p); return {ok:true,message:"Confirmed "+id}; },
       };
       window.trial=trial; window.opened=[];

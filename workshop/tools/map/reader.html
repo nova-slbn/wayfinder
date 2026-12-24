@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>assembly line · project map</title>
+<title>workshop · project map</title>
 <style>
 :root{color-scheme:dark;/*PALETTE*/}
 *{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--name);font:16px/1.45 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:12px}
@@ -110,7 +110,7 @@ function inspect(key){
     };
     const pre=el('pre',excerpt);pre.tabIndex=0;el('code',pre,ref.code);
   }
-  el('small',excerpt,'assembly · '+data.revision);
+  el('small',excerpt,'workshop · '+data.revision);
   showCode(false);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
 }
 function reveal(key){

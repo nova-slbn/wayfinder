@@ -21,8 +21,8 @@ describe("setting up a world", () => {
     expect(w.onboarding({ ...w.blankSetup, link: " https://entire.com/nova/sleight " })).toEqual({ link: " https://entire.com/nova/sleight ", destinations: undefined, inside: false, preview: undefined, check: undefined, copyToEntire: undefined });
     const hidden = { ...w.blankSetup, link: "https://entire.com/x/y", destinations: ["host" as const], preview: "trial.html", copy: true, entire: "copy", check: " npm test " };
     expect(w.onboarding(hidden)).toEqual({ link: hidden.link, destinations: ["host"], inside: false, preview: undefined, check: "npm test", copyToEntire: undefined });
-    const full = { ...hidden, link: "git@github.com:nova/sleight.git", destinations: ["assembly" as const, "host" as const], entire: " sleight " };
-    expect(w.onboarding(full)).toEqual({ link: full.link, destinations: ["assembly", "host"], inside: true, preview: "trial.html", check: "npm test", copyToEntire: "sleight" });
+    const full = { ...hidden, link: "git@github.com:nova/sleight.git", destinations: ["workshop" as const, "host" as const], entire: " sleight " };
+    expect(w.onboarding(full)).toEqual({ link: full.link, destinations: ["workshop", "host"], inside: true, preview: "trial.html", check: "npm test", copyToEntire: "sleight" });
   });
   it("asks for a link, and for a destination when a GitHub repository is copied", () => {
     expect(w.canSetUp(w.blankSetup)).toBe(false);

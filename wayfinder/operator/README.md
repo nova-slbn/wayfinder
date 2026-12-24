@@ -4,7 +4,7 @@ In Paseo, open **wayfinder**. It is one folded star: pull a point to unfold sket
 
 ## Where to find things
 
-- The **workshop** is where you develop and deliver changes. Open **worlds** to see your software projects. See [map review findings](MAPS.md#map-review-findings) for the correction format and an example. Git repositories, Entire projects, `workshop.json`, and existing `assembly.json` recipes keep their existing names.
+- The **workshop** is where you develop and deliver changes. Open **worlds** to see your software projects. See [map review findings](MAPS.md#map-review-findings) for the correction format and an example. Git repositories, Entire projects, and `workshop.json` recipes keep their existing names.
 - In **maps**, each **station** marks a place on a world’s map.
 - Open **trials** to try a proposed change, inspect its **reports** and send feedback. **history** keeps the feedback for that candidate with the revisions that followed.
 - Read observations you set aside during a trial in **memos**. Use **versions** to return to an earlier filed desktop build.
@@ -12,7 +12,7 @@ In Paseo, open **wayfinder**. It is one folded star: pull a point to unfold sket
 - **departure** is the [preparation for independent distribution](DISTRIBUTION.md). It is a review process. It has no publish button.
 - A **sketch** is an interactive creation. Open **library → synthesis → edit a sketch** to experiment with HTML or use the **gallery** of UI components. The personal library holds your saved work and lessons.
 
-Use `/wayfinder-library` to open the personal library and `/wayfinder` for an individual chat. The `assembly` launcher remains available.
+Use `/wayfinder-library` to open the personal library and `/wayfinder` for an individual chat.
 
 Open [journal and maps](MAPS.md) to record a first attempt, inspect the code behind a decision or follow up after a fix. The [transition guide](TRANSITION.md) covers switching an existing host and returning to its prior setup.
 
@@ -47,7 +47,7 @@ A loose file or example has no recipient. To report a problem with wayfinder its
 
 On the Linux daemon host, make the package's `bin` directory available on PATH or link `bin/wayfinder` into a directory on PATH. Use Node 22.18 or later, Git, flock, and the Paseo CLI associated with the daemon. Start with `wayfinder doctor` and `wayfinder capabilities`. Use `wayfinder onboard LINK` from an owner terminal, or choose **workshop → worlds → Add a world**. Commit the world’s recipe and work on a branch. Submit from the branch through the agent tool or `wayfinder submit --title "…" --summary "…"`.
 
-Existing `assembly.json` recipes and `ASSEMBLY_CONFIG` remain supported alongside `workshop.json` and `WORKSHOP_CONFIG`. For a new profile the same config supports loopback downloads and a local project directory. Prefer a separate `WORKSHOP_CONFIG` (or `ASSEMBLY_CONFIG`) for testing. Set it in both the terminal and daemon launch environment. A separate `PASEO_HOME` isolates daemon settings and agent sessions. Optional integrations include Entire delivery, GitHub review, native marks, Android builds and desktop launchers.
+`workshop.json` recipes and `WORKSHOP_CONFIG` configure worlds and profiles. For a new profile the same config supports loopback downloads and a local project directory. Prefer a separate `WORKSHOP_CONFIG` for testing. Set it in both the terminal and daemon launch environment. A separate `PASEO_HOME` isolates daemon settings and agent sessions. Optional integrations include Entire delivery, GitHub review, native marks, Android builds and desktop launchers.
 
 ## Review several worlds
 
@@ -67,7 +67,7 @@ An agent inside Paseo defaults to its `PASEO_AGENT_ID`. From a separate local sh
 
 For a discussion, first confirm that capabilities lists `feedbackIntents`. Supply `--intent observe`, `--intent understand` or `--intent experiment` after the candidate ID and before the message delimiter. Omission requests changes. Resolve outstanding receipts with this version before rolling back to a client without intent support.
 
-`assembly list` and `assembly show ID` retain their historical output. The packaged `assembly` entry point reaches the same core. During a rollback use the previous launcher and the same records. For the terminal recovery path, stop the plugin worker for the chosen profile before running `wayfinder recover`. Recovery can resume filing after an interrupted owner decision. Keep the package source, data profile and release launcher distinct.
+`wayfinder list` and `wayfinder show ID` read the delivery records through the packaged `wayfinder` entry point. During a rollback use the previous launcher and the same records. For the terminal recovery path, stop the plugin worker for the chosen profile before running `wayfinder recover`. Recovery can resume filing after an interrupted owner decision. Keep the package source, data profile and release launcher distinct.
 
 If a feedback send loses its acknowledgement, the host keeps the draft attachments and a receipt. Read the candidate with `wayfinder --json show ID` and look for that receipt in the recipient's conversation. Use `wayfinder feedback-recover ID TOKEN delivered` after finding it, or `wayfinder feedback-recover ID TOKEN unsent` once you have established that the turn did not reach Paseo. The workshop card offers the same recovery with **Found in conversation** and **Confirmed unsent**. An unsent confirmation lets you resume and send from the current trial. While it is unclear, leave the receipt open.
 
@@ -91,6 +91,6 @@ A local user can also run `wayfinder trial ID` to open the currently ready revis
 
 ### Following the daily review
 
-Open `journal` → `skill reviews` or run `wayfinder desk --reviews`. The local operator file `~/.config/wayfinder/review.json` holds the SSH host alias in `host` and the absolute path of the skills repository's evaluations directory in `evaluations`. For a local copy use `file` in place of `host`. The reader uses a fixed read-only command on the Hermes host and joins cases by exact skill bundle. The last readable scan and manually recorded pairs stay in the private assembly data directory under `wayfinder-reviews`. Only a refresh or opening this page reads the scan. Missing or outdated evidence stays visible.
+Open `journal` → `skill reviews` or run `wayfinder desk --reviews`. The local operator file `~/.config/wayfinder/review.json` holds the SSH host alias in `host` and the absolute path of the skills repository's evaluations directory in `evaluations`. For a local copy use `file` in place of `host`. The reader uses a fixed read-only command on the Hermes host and joins cases by exact skill bundle. The last readable scan and manually recorded pairs stay in the private workshop data directory under `wayfinder-reviews`. Only a refresh or opening this page reads the scan. Missing or outdated evidence stays visible.
 
 A proposal date measures review activity. To judge an improvement, compare the same task before and after, record whether all requirements were met, then compare corrections, retries and elapsed minutes. Keep the baseline revision with the task. Include recovery time. Confirm a promising result on another task. No causal benefit is inferred from a passing check or an uneventful day.

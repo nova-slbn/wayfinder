@@ -101,11 +101,8 @@ function site(url: string): Site | undefined {
     return "GitHub";
 }
 function recipeFile(cwd: string): string | null {
-  for (const name of ["workshop.json", "assembly.json"]) {
-    const p = join(cwd, name);
-    if (existsSync(p)) return p;
-  }
-  return null;
+  const p = join(cwd, "workshop.json");
+  return existsSync(p) ? p : null;
 }
 
 function refs(cwd: string, project: string) {
@@ -252,12 +249,10 @@ export function guard(
     if (!path) {
       // New onboarding clones have no recipe yet. Their target was checked
       // before cloning. A tracked recipe disappearing is a different case.
-      for (const name of ["workshop.json", "assembly.json"]) {
-        try {
-          git(cwd, "cat-file", "-e", `HEAD:${name}`);
-          return true;
-        } catch {}
-      }
+      try {
+        git(cwd, "cat-file", "-e", "HEAD:workshop.json");
+        return true;
+      } catch {}
       return denied(data, cwd.split("/").at(-1)!, host, ops);
     }
     const recipe = JSON.parse(readFileSync(path, "utf8"));

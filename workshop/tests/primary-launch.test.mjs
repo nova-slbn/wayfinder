@@ -12,7 +12,7 @@ let hasPluginSdk = true;
 try { import.meta.resolve("@getpaseo/plugin/server"); } catch { hasPluginSdk = false; }
 test("preview and native launch RPCs keep their destinations on preview-only and dual-target cards", {skip: !hasPluginSdk}, async t => {
   const { contributeServer } = await import("../server/paseo.ts");
-  const dir = mkdtempSync(join(tmpdir(), "assembly-primary-launch-"));
+  const dir = mkdtempSync(join(tmpdir(), "workshop-primary-launch-"));
   t.after(() => rmSync(dir, {recursive:true, force:true}));
   const socket = createServer().listen(0, "127.0.0.1");
   await once(socket, "listening");
@@ -20,11 +20,11 @@ test("preview and native launch RPCs keep their destinations on preview-only and
   await new Promise(resolve => socket.close(resolve));
   const cfg = join(dir, "config.json");
   writeFileSync(cfg, JSON.stringify({data:dir, repo:dir, deck:join(dir, "deck"), downloads:{host:"127.0.0.1", port}}));
-  const oldConfig = process.env.ASSEMBLY_CONFIG, oldPath = process.env.PATH;
-  process.env.ASSEMBLY_CONFIG = cfg;
+  const oldConfig = process.env.WORKSHOP_CONFIG, oldPath = process.env.PATH;
+  process.env.WORKSHOP_CONFIG = cfg;
   process.env.PATH = dir + ":" + oldPath;
   t.after(() => {
-    if (oldConfig === undefined) delete process.env.ASSEMBLY_CONFIG; else process.env.ASSEMBLY_CONFIG = oldConfig;
+    if (oldConfig === undefined) delete process.env.WORKSHOP_CONFIG; else process.env.WORKSHOP_CONFIG = oldConfig;
     process.env.PATH = oldPath;
   });
   writeFileSync(join(dir, "google-chrome-stable"), "#!/bin/sh\nexit 1\n", {mode:0o700});
@@ -77,19 +77,19 @@ test("preview and native launch RPCs keep their destinations on preview-only and
   assert.equal((await call("line.launch", {id, revision})).message, "Started on this machine: native-app");
   const build = {kind:"artifact", tree:dir, launch:["native-app"], commit:revision,
     links:[{label:"Package",url:"https://example.invalid/test.apk",open:false}]};
-  for (const requested of [["assembly","android"], ["android"], ["host"]]) {
-    const edited = {...saved, build, trial:{...saved.trial, destinations:{defaults:["assembly"], requested}}};
+  for (const requested of [["workshop","android"], ["android"], ["host"]]) {
+    const edited = {...saved, build, trial:{...saved.trial, destinations:{defaults:["workshop"], requested}}};
     store.move(edited, "submitted", "submitted");
     const event = store.get(id).history.at(-1);
     assert.deepEqual(event.submission, {revision, round, destinations:edited.trial.destinations});
     store.move(edited, "ready", "ready");
     const card = (await call("line.list", {})).cards[0];
     assert.deepEqual(card.unavailableDestinations, requested.filter(d => d === "android"));
-    assert.equal(!!card.compactUrl, requested.includes("assembly"));
-    assert.equal(!!card.trial.items[0].proof?.live, requested.includes("assembly"));
+    assert.equal(!!card.compactUrl, requested.includes("workshop"));
+    assert.equal(!!card.trial.items[0].proof?.live, requested.includes("workshop"));
     assert.equal(card.launchable, requested.includes("host"));
     assert.equal(card.links[0].url, build.links[0].url);
-    assert.equal((await call("line.compact_window", {id,revision,round})).ok, requested.includes("assembly"));
+    assert.equal((await call("line.compact_window", {id,revision,round})).ok, requested.includes("workshop"));
     assert.equal((await call("line.launch", {id,revision,round})).ok, requested.includes("host"));
   }
   // Native-only reviews use the same signed round page even without a web proof.
@@ -117,17 +117,17 @@ exec "$@"
   mkdirSync(join(dir, "tools/native"), {recursive:true});
   copyFileSync(new URL("../tools/native/qt_marks.py", import.meta.url), join(dir, "tools/native/qt_marks.py"));
   writeFileSync(join(dir, "native-app"), `#!/bin/sh
-[ "$ASSEMBLY_NATIVE_MARKS" = none ] && exit 0
-[ "$ASSEMBLY_MARKS_REVISION" = "${revision}" ] && [ "$ASSEMBLY_MARKS_ROUND" = "${round}" ] || exit 1
-[ -f "$ASSEMBLY_QT_MARKS_HOOK" ] || exit 1
-touch "$ASSEMBLY_MARKS_ATTEMPT/ready"
+[ "$WORKSHOP_NATIVE_MARKS" = none ] && exit 0
+[ "$WORKSHOP_MARKS_REVISION" = "${revision}" ] && [ "$WORKSHOP_MARKS_ROUND" = "${round}" ] || exit 1
+[ -f "$WORKSHOP_QT_MARKS_HOOK" ] || exit 1
+touch "$WORKSHOP_MARKS_ATTEMPT/ready"
 `, {mode:0o700});
   assert.equal((await pressOpen()).ok, true);
   writeFileSync(join(dir, "native-app"), "#!/bin/sh\nexit 0\n", {mode:0o700});
   writeFileSync(join(dir, "systemctl"), "#!/bin/sh\nexit 3\n", {mode:0o700});
   assert.equal((await pressOpen()).ok, false, "a prior launch receipt cannot satisfy a new attempt");
   store.save({...native, trial:{...native.trial, nativeMarks:"none"}});
-  writeFileSync(join(dir, "native-app"), '#!/bin/sh\n[ "$ASSEMBLY_NATIVE_MARKS" = none ]\n', {mode:0o700});
+  writeFileSync(join(dir, "native-app"), '#!/bin/sh\n[ "$WORKSHOP_NATIVE_MARKS" = none ]\n', {mode:0o700});
   assert.equal((await pressOpen()).ok, true, "explicit opt-out launches normally");
   store.save(native);
   const marks = nativeMarksDir(dir, id, revision, round);

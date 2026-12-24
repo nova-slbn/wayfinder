@@ -10,7 +10,6 @@ export const capabilities = {
   application: "wayfinder",
   projectFile: "workshop.json",
   configVariable: "WORKSHOP_CONFIG",
-  compatibility: { command: "assembly", projectFile: "assembly.json", configVariable: "ASSEMBLY_CONFIG" },
   commands: { author: authorCommands, operator: operatorCommands },
   feedbackIntents: intents,
   identityFields: ["id", "revision", "round", "run", "lastFeedback"],

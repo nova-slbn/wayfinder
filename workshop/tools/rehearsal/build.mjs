@@ -15,7 +15,7 @@ const result = await build({
 });
 writeFileSync(join(output,"line.html"), `<!doctype html><meta charset=utf-8>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>assembly · practice</title>
+<title>workshop · practice</title>
 <style>body{margin:0;background:#050506;color:#bdb8c2;font:14px system-ui}body,#root{display:flex;flex-direction:column;height:100dvh}
 header{padding:10px;text-align:center}output{display:block;color:#ffce84;white-space:pre-line}</style>
 <header>Practice · sample data only · reload to reset<output aria-live="polite"></output></header>

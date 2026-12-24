@@ -19,7 +19,7 @@ test("queue interruption, correction, same profile rollback, stale replay and lo
     file = join(home, "profile.json"),
     msg = join(home, "messages");
   const pkg = resolve(process.env.WF_PACKAGE);
-  const previous = resolve(process.env.ASSEMBLY_SRC, "bin/assembly");
+  const previous = resolve(process.env.WAYFINDER_PREVIOUS ?? pkg, "bin/wayfinder");
   mkdirSync(repo);
   mkdirSync(data);
   writeFileSync(
@@ -48,7 +48,7 @@ esac
     env: {
       HOME: home,
       PATH: [home, dirname(process.execPath), "/usr/bin", "/bin"].join(":"),
-      ASSEMBLY_CONFIG: file,
+      WORKSHOP_CONFIG: file,
       PASEO_HOME: join(home, "paseo-home"),
       GIT_CONFIG_NOSYSTEM: "1",
     },
@@ -58,7 +58,7 @@ esac
   git("config", "user.name", "fixture");
   git("config", "user.email", "test@example.invalid");
   writeFileSync(
-    join(repo, "assembly.json"),
+    join(repo, "workshop.json"),
     JSON.stringify({
       id: "daily",
       review: false,
@@ -112,7 +112,6 @@ esac
     const { target, candidate } = read(current);
     assert.equal(candidate.stage, "ready", JSON.stringify(candidate.event));
     assert.deepEqual(read(previous).target, target);
-    assert.deepEqual(read(join(pkg, "bin/assembly")).target, target);
     return target;
   }
   const first = submit("first wording");

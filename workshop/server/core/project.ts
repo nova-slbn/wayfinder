@@ -1,6 +1,6 @@
 import { notice } from "../../shared/notice.ts";
 import { destinationList, type Destination } from "../../shared/destinations.ts";
-// What a project says about itself (assembly.json in its repository) and where its work stands in git.
+// What a project says about itself (workshop.json in its repository) and where its work stands in git.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { git, gitOut } from "./run.ts";
@@ -19,7 +19,7 @@ export interface ProjectConfig {
   untested?: string;
   /** false turns the independent review off; an object can name the reviewer and what to look for. */
   review: false | { provider?: string; focus?: string };
-  /** What the owner gets to try: a command in the assembly deck, an Android package, anything else (ArtifactRecipe), or nothing. */
+  /** What the owner gets to try: a command in the workshop deck, an Android package, anything else (ArtifactRecipe), or nothing. */
   build: null | { deck: string } | { apk: ApkRecipe } | ArtifactRecipe;
   /**
    * How a change to this project is usually tried (trial.ts): run, device, host, data, looks, words or evidence.
@@ -45,11 +45,11 @@ export interface SetupInput {
   secret?: boolean;
 }
 export interface SetupRecipe {
-  /** Idempotent installer from this exact build; no shell interpolation by assembly. */
+  /** Idempotent installer from this exact build; no shell interpolation by workshop. */
   command: string[];
   inputs?: SetupInput[];
   /**
-   * Undoes a trial installation: run from the build that installed it, with ASSEMBLY_MODE=trial, when the
+   * Undoes a trial installation: run from the build that installed it, with WORKSHOP_MODE=trial, when the
    * trial is rejected, replaced, accepted or its build is cleared away. Never run for the accepted installation.
    */
   remove?: string[];
@@ -65,7 +65,7 @@ export interface ArtifactRecipe {
   /**
    * What to hand over. A file is a download; a folder holding index.html opens in the browser; any other
    * folder is zipped. Include whatever else the owner needs to try it (a host app, a runtime, sample data):
-   * prerequisites are part of the deliverable. "out:<path>" names a path under $ASSEMBLY_OUT.
+   * prerequisites are part of the deliverable. "out:<path>" names a path under $WORKSHOP_OUT.
    */
   outputs: { path: string; label?: string }[];
   /** Optional: a command the owner can start on this machine from the card, run in the built tree. */
@@ -84,7 +84,7 @@ export function githubRepository(origin: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-export const CONFIG_FILES = ["workshop.json", "assembly.json"] as const;
+export const CONFIG_FILES = ["workshop.json"] as const;
 export const CONFIG_FILE = CONFIG_FILES[0];
 
 export function findProjectFile(top: string): string | null {
@@ -111,7 +111,7 @@ export async function readProjectFileAt(repo: string, ref: string): Promise<stri
 
 export async function readProjectAt(repo: string, ref: string): Promise<ProjectConfig> {
   const raw = await readProjectFileAt(repo, ref);
-  if (raw === null) throw new Error(`${CONFIG_FILE} (or assembly.json) not found at ${ref}`);
+  if (raw === null) throw new Error(`${CONFIG_FILE} not found at ${ref}`);
   return parseProject(raw);
 }
 
@@ -141,7 +141,7 @@ export function parseProject(contents: string): ProjectConfig {
     if (setup !== undefined && (!setup || !Array.isArray(setup.command) || !setup.command.length ||
         setup.command.some((part) => typeof part !== "string" || !part) ||
         (setup.inputs !== undefined && (!Array.isArray(setup.inputs) || setup.inputs.some((input) =>
-          !input || !/^[A-Z][A-Z0-9_]*$/.test(input.name) || input.name.startsWith("WORKSHOP_") || input.name.startsWith("ASSEMBLY_") ||
+          !input || !/^[A-Z][A-Z0-9_]*$/.test(input.name) || input.name.startsWith("WORKSHOP_") ||
           ["PATH", "HOME", "LD_PRELOAD", "NODE_OPTIONS", "PYTHONPATH"].includes(input.name) ||
           typeof input.label !== "string" || !input.label.trim() ||
           (input.secret !== undefined && typeof input.secret !== "boolean")))) ||
@@ -159,7 +159,7 @@ export function parseProject(contents: string): ProjectConfig {
   if (raw.trial !== undefined && (!raw.trial || !(isForm(raw.trial.form) || (raw.trial.form === undefined && (destinationList(raw.trial.destinations) || raw.trial.nativeMarks !== undefined))))) {
     throw new Error(`${CONFIG_FILE}: "trial" must be {"form": one of ${FORMS.join(", ")}}`);
   }
-  if (raw.trial?.destinations !== undefined && !destinationList(raw.trial.destinations)) throw new Error(`${CONFIG_FILE}: trial.destinations must list distinct assembly, host or android entries`);
+  if (raw.trial?.destinations !== undefined && !destinationList(raw.trial.destinations)) throw new Error(`${CONFIG_FILE}: trial.destinations must list distinct workshop, host or android entries`);
   if (raw.trial?.nativeMarks !== undefined && !["qt", "none"].includes(raw.trial.nativeMarks)) throw new Error(`${CONFIG_FILE}: trial.nativeMarks must be "qt" or "none"`);
   if (raw.trial && ((raw.trial.inside !== undefined && typeof raw.trial.inside !== "boolean") ||
       (raw.trial.preview !== undefined && !previewRecipe(raw.trial.preview)))) throw new Error(previewPathNotice);

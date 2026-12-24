@@ -29,8 +29,8 @@ async function installed(home: string) {
   if (
     !info.conversation.clean ||
     !sha.test(pin) ||
-    !sha.test(info.assembly.revision) ||
-    info.packageIdentity !== pin + ":" + info.assembly.revision
+    !sha.test(info.workshop.revision) ||
+    info.packageIdentity !== pin + ":" + info.workshop.revision
   )
     throw Error("release-pin");
   const repo=(await readFile(join(plugin.path,"../source"),"utf8")).trim();

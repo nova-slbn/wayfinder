@@ -1,4 +1,4 @@
-// A project that carries its own desktop build recipe in assembly.json, beside a command that is still
+// A project that carries its own desktop build recipe in workshop.json, beside a command that is still
 // listed in deck/tools/commands.json. Real git, real deck tools, real AppImage builds, as in line.test.ts.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -14,8 +14,8 @@ import { Line, type Agents } from "../server/core/line.ts";
 import { Store } from "../server/core/store.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const KITS = process.env.ASSEMBLY_TEST_KITS ?? join(homedir(), "Documents/assembly deck/tools");
-const root = mkdtempSync(join(tmpdir(), "assembly-recipe-"));
+const KITS = process.env.WORKSHOP_TEST_KITS ?? join(homedir(), "Documents/workshop deck/tools");
+const root = mkdtempSync(join(tmpdir(), "workshop-recipe-"));
 const listed = join(root, "listed");      // its recipe is in commands.json, as for the commands onboarded from iterate
 const carrier = join(root, "carrier");    // it carries its own recipe
 const worktree = join(root, "carrier-feat");
@@ -48,7 +48,7 @@ function writeProject(dir: string, build: unknown, word: string) {
   const program = (said: string) => `import os, sys\nprint(" ".join([${JSON.stringify(said)}, os.environ.get("MARK", "-"), *sys.argv[1:]]))\n`;
   writeFileSync(join(dir, "app/main.py"), program(word));
   writeFileSync(join(dir, "app/other.py"), program(`${word} from other`));
-  writeFileSync(join(dir, "assembly.json"), JSON.stringify({ id: dir.split("/").at(-1), base: "main", checks: ["true"], build }, null, 2));
+  writeFileSync(join(dir, "workshop.json"), JSON.stringify({ id: dir.split("/").at(-1), base: "main", checks: ["true"], build }, null, 2));
 }
 function commit(dir: string, message: string): string {
   sh(dir, `git add -A && git -c user.name=t -c user.email=t@t commit -q -m '${message}'`);
@@ -79,7 +79,7 @@ before(() => {
   sh(carrier, `git worktree add -q -b feat "${worktree}"`);
   sh(worktree, "git config user.name t && git config user.email t@t");
 
-  const repo = join(root, "assembly");
+  const repo = join(root, "workshop");
   cpSync(join(here, "../deck"), join(repo, "deck"), { recursive: true });
   writeFileSync(join(repo, "deck/tools/commands.json"), JSON.stringify({ listed: { project: listed, ...recipe("app/main.py") } }, null, 2));
   collect = join(repo, "deck/tools/collect.py");
@@ -97,7 +97,7 @@ before(() => {
 });
 
 after(() => {
-  if (!process.env.ASSEMBLY_TEST_KEEP) rmSync(root, { recursive: true, force: true });
+  if (!process.env.WORKSHOP_TEST_KEEP) rmSync(root, { recursive: true, force: true });
 });
 
 async function settle(id: string): Promise<void> {
@@ -268,7 +268,7 @@ test("builds of one command from two processes at once each file their own commi
   const first = commit(worktree, "first");
   writeProject(worktree, { deck: "carrier", recipe: recipe("app/other.py", { env: { MARK: "second" } }) }, "second");
   const second = commit(worktree, "second");
-  const other = new Deck(config); // what the assembly command line makes: its own Deck, no shared queue
+  const other = new Deck(config); // what the workshop command line makes: its own Deck, no shared queue
   const [x, y] = await Promise.all([deck.build("carrier", first, carrier), other.build("carrier", second, carrier)]);
   assert.equal(x.ok, true, x.notes);
   assert.equal(y.ok, true, y.notes);

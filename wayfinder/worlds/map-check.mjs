@@ -24,14 +24,14 @@ const git = (...args) =>
   ).trim();
 git("init", "-q");
 writeFileSync(
-  join(cwd, "assembly.json"),
+  join(cwd, "workshop.json"),
   JSON.stringify(
     { id: "fixture", base: "main", checks: ["true"], build: null },
     null,
     2,
   ),
 );
-git("add", "assembly.json");
+git("add", "workshop.json");
 git("commit", "-qm", "recipe");
 const id = "fixture";
 const one = await atlas.createWorld(id, cwd);
@@ -50,7 +50,7 @@ assert.equal((await atlas.load(id)).basis, one.basis);
 await assert.rejects(atlas.createWorld("other", cwd));
 const finding = {
   station: "checks",
-  evidence: "assembly.json declares true, not a full test suite",
+  evidence: "workshop.json declares true, not a full test suite",
   method: "The configured check only exits successfully.",
 };
 assert.equal(await atlas.correct(id, one.basis, finding, false), true);

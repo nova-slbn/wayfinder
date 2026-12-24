@@ -11,7 +11,7 @@ const check = JSON.parse(instructions);
 const find = name => (process.env.PATH || "").split(delimiter).map(dir => join(dir, name)).find(existsSync);
 const cli = realpathSync(find("playwright-core"));
 const { chromium } = createRequire(cli)("playwright-core");
-const executablePath = process.env.ASSEMBLY_CHROMIUM ||
+const executablePath = process.env.WORKSHOP_CHROMIUM ||
   ["google-chrome-stable", "google-chrome", "chromium", "chromium-browser"].map(find).find(Boolean);
 if (!executablePath && !existsSync(chromium.executablePath()))
   execFileSync(process.execPath, [cli, "install", "chromium"], { stdio: "inherit" });
@@ -32,7 +32,7 @@ try {
     if (msg.type() === "error" && /content security policy|refused to (load|connect|execute)/i.test(msg.text()))
       failures.push(msg.text().slice(0, 250));
   });
-  const viewer = "https://assembly.invalid/trial";
+  const viewer = "https://workshop.invalid/trial";
   await page.route(viewer, route => route.fulfill({ contentType: "text/html",
     body: '<iframe sandbox="allow-scripts" title="Live proof"></iframe>' }));
   await page.goto(viewer);
@@ -46,7 +46,7 @@ try {
   }
   await app.locator("body").evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))).catch(() => {});
   if (failures.length) throw new Error(failures[0]);
-  console.log(check.click ? "Trial interaction passed in the assembly viewer." : "Trial opened in the assembly viewer.");
+  console.log(check.click ? "Trial interaction passed in the workshop viewer." : "Trial opened in the workshop viewer.");
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

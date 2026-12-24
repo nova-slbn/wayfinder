@@ -135,7 +135,7 @@ describe("the workshop's words", () => {
       ],
       trial: { form: "", label: "", intro: "", works: "", fails: "", joined: [], items: [{ title: "t", expect: "", proof: { url: "https://example.invalid/live", media: null, live: true }, before: null, passage: null }] },
     });
-    expect(reports(c).map((r) => [r.name, r.kind])).toEqual([["Assembly checks failed · " + rev.slice(0, 12), "commands changed"], ["Reversetrainer live quiz recording", "video"], ["Shot one", "picture"]]);
+    expect(reports(c).map((r) => [r.name, r.kind])).toEqual([["Workshop checks failed · " + rev.slice(0, 12), "commands changed"], ["Reversetrainer live quiz recording", "video"], ["Shot one", "picture"]]);
     expect(outside(c).map((l) => l.word)).toEqual(["download apk", "download: notes"]);
     expect(shortName("https://example.invalid/a/plain")).toBe("Plain");
     expect(evidence(card({ previousRevision: "b".repeat(40), review: "Reviewed", findings: ["one"], detail: "d" }))).toEqual({ fact: ["b · " + rev + " · round 2", "Replaces bbbbbbb"], text: ["Reviewed", "one"], quiet: ["d"] });

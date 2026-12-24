@@ -78,7 +78,7 @@ export const entireCli: Entire = {
     if (await tip(cwd, branch) !== commit) return stale("The working branch moved after review.");
     const repo = await gitOut(cwd, "remote", "get-url", "origin");
     // A separate ref prevents subsequent work on the agent's branch from changing the submission.
-    let pinned = `assembly-trials/${branch}/${commit}`;
+    let pinned = `workshop-trials/${branch}/${commit}`;
     for (let attempt = 0; attempt < 8; attempt++) {
       const existing = await tip(cwd, pinned);
       if (existing && existing !== commit) return stale("The submission branch points to a different commit.");
@@ -100,7 +100,7 @@ export const entireCli: Entire = {
       if (!change?.id || !trail.id) return stale("Entire returned a different change or base for this revision.");
       if (!usable(trail, change)) {
         if (!/^[a-zA-Z0-9-]+$/.test(change.id)) return stale("Entire returned an unrecognized change ID.");
-        pinned = `assembly-trials/${branch}/${commit}-${change.id}`;
+        pinned = `workshop-trials/${branch}/${commit}-${change.id}`;
         continue;
       }
       return { ok: true, notes: "", binding: { id: trail.id, change: change.id, branch: pinned, base, commit } };
@@ -120,7 +120,7 @@ export const entireCli: Entire = {
     };
     const first = await check();
     if (first.error) return first.error;
-    const approved = await entire(cwd, ["trail", "approve", ...args, "-m", "Accepted by the owner in assembly"]);
+    const approved = await entire(cwd, ["trail", "approve", ...args, "-m", "Accepted by the owner in workshop"]);
     const beforeMerge = await check();
     if (beforeMerge.error) return beforeMerge.error;
     const merged = await entire(cwd, ["trail", "merge", ...args, "--json"], 300000);

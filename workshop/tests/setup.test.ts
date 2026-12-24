@@ -11,7 +11,7 @@ import { Line } from "../server/core/line.ts";
 import { Deck } from "../server/core/deck.ts";
 
 test("setup asks only for missing values and redacts inherited secrets on failure", async () => {
-  const root = mkdtempSync(join(tmpdir(), "assembly-setup-"));
+  const root = mkdtempSync(join(tmpdir(), "workshop-setup-"));
   const name = "TEST_INSTALL_TOKEN";
   try {
     const recipe = { command: [process.execPath, "-e", `require("fs").writeSync(1,process.env.${name});process.exit(1)`], inputs: [{ name, label: "Token", secret: true }] };
@@ -26,24 +26,24 @@ test("setup asks only for missing values and redacts inherited secrets on failur
 });
 
 test("setup refuses escaped folders and malformed recipes", async () => {
-  const root = mkdtempSync(join(tmpdir(), "assembly-setup-"));
+  const root = mkdtempSync(join(tmpdir(), "workshop-setup-"));
   try {
     mkdirSync(join(root, "build")); symlinkSync(root, join(root, "build", "escape"));
     assert.equal((await prepareBuild(join(root, "build"), "escape", { command: ["touch", "unwanted"] }, {}, {})).ok, false);
     assert.equal(existsSync(join(root, "unwanted")), false);
-    writeFileSync(join(root, "assembly.json"), JSON.stringify({ id: "x", build: { outputs: [{ path: "." }], setup: { command: [] } } }));
+    writeFileSync(join(root, "workshop.json"), JSON.stringify({ id: "x", build: { outputs: [{ path: "." }], setup: { command: [] } } }));
     assert.throws(() => readProject(root), /build.setup/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("first click installs once; accepted installs separately; stale and rejected cards cannot install", async () => {
-  const root = mkdtempSync(join(tmpdir(), "assembly-setup-"));
+  const root = mkdtempSync(join(tmpdir(), "workshop-setup-"));
   try {
     const config = defaults(root); ensureDirs(config);
     const store = new Store(config.data);
     const tree = join(root, "tree"); mkdirSync(tree);
     store.save({ id: "test", commit: "abc", stage: "ready", history: [], build: { kind: "artifact", commit: "abc", tree,
-      setup: { command: [process.execPath, "-e", 'require("fs").appendFileSync("installed",process.env.ASSEMBLY_MODE+"\\n")'] } } } as unknown as Candidate);
+      setup: { command: [process.execPath, "-e", 'require("fs").appendFileSync("installed",process.env.WORKSHOP_MODE+"\\n")'] } } } as unknown as Candidate);
     const line = new Line({ config, store, deck: new Deck(config), downloads: null, agents: {} as never, entire: {} as never });
     assert.equal((await line.launch("test", "stale")).ok, false);
     assert.equal(existsSync(join(tree, "installed")), false);
@@ -70,7 +70,7 @@ import type { Entire } from "../server/core/entire.ts";
 import { actionsFor, type Agents } from "../server/core/line.ts";
 import type { Config } from "../server/core/config.ts";
 
-const home = mkdtempSync(join(tmpdir(), "assembly-installed-"));
+const home = mkdtempSync(join(tmpdir(), "workshop-installed-"));
 let config: Config;
 let store: Store;
 let downloads: Downloads;
@@ -93,9 +93,9 @@ function installed(name: string, inputs?: object[]): { repo: string; marks: stri
   const repo = join(home, name);
   const marks = join(home, `${name}-marks`);
   mkdirSync(repo); mkdirSync(marks);
-  writeFileSync(join(repo, "install.sh"), `[ ! -e "${marks}/fail-$ASSEMBLY_MODE" ] || { echo "the host refused"; exit 1; }\necho "$ASSEMBLY_COMMIT" > "${marks}/$ASSEMBLY_MODE"\n`);
-  writeFileSync(join(repo, "remove.sh"), `[ ! -e "${marks}/fail-remove" ] || { echo "the stack is busy"; exit 1; }\nrm -f "${marks}/$ASSEMBLY_MODE"\necho "$ASSEMBLY_COMMIT" >> "${marks}/removed"\n`);
-  writeFileSync(join(repo, "assembly.json"), JSON.stringify({
+  writeFileSync(join(repo, "install.sh"), `[ ! -e "${marks}/fail-$WORKSHOP_MODE" ] || { echo "the host refused"; exit 1; }\necho "$WORKSHOP_COMMIT" > "${marks}/$WORKSHOP_MODE"\n`);
+  writeFileSync(join(repo, "remove.sh"), `[ ! -e "${marks}/fail-remove" ] || { echo "the stack is busy"; exit 1; }\nrm -f "${marks}/$WORKSHOP_MODE"\necho "$WORKSHOP_COMMIT" >> "${marks}/removed"\n`);
+  writeFileSync(join(repo, "workshop.json"), JSON.stringify({
     id: name, checks: ["true"], review: false,
     build: { outputs: [{ path: "install.sh", label: "Installer" }], setup: { command: ["sh", "install.sh"], remove: ["sh", "remove.sh"], ...(inputs ? { inputs } : {}) } },
   }));
@@ -125,7 +125,7 @@ const mark = (marks: string, name: string) => existsSync(join(marks, name)) ? re
 
 before(async () => {
   config = defaults(home);
-  config.repo = join(home, "assembly");
+  config.repo = join(home, "workshop");
   config.data = join(home, "data");
   config.deck = join(home, "deck");
   config.notifyThroughAgent = false;
@@ -145,10 +145,10 @@ after(async () => {
 });
 
 test("a removal command must be a program and its arguments", () => {
-  const root = mkdtempSync(join(tmpdir(), "assembly-setup-"));
+  const root = mkdtempSync(join(tmpdir(), "workshop-setup-"));
   try {
     for (const remove of [[], "rm", ["rm", ""]]) {
-      writeFileSync(join(root, "assembly.json"), JSON.stringify({ id: "x", build: { outputs: [{ path: "." }], setup: { command: ["true"], remove } } }));
+      writeFileSync(join(root, "workshop.json"), JSON.stringify({ id: "x", build: { outputs: [{ path: "." }], setup: { command: ["true"], remove } } }));
       assert.throws(() => readProject(root), /build.setup/);
     }
   } finally { rmSync(root, { recursive: true, force: true }); }

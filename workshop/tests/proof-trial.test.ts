@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readProject } from "../server/core/project.ts";
 
-test("the assembly proof trial launches its local sample without installing a second plugin", () => {
+test("the workshop proof trial launches its local sample without installing a second plugin", () => {
   const project = readProject(import.meta.dirname + "/fixtures/proof");
   assert.ok(project);
   assert.equal(project.trial?.form, "evidence");

@@ -100,7 +100,7 @@ const inspector = String.raw`
       if (cmd.show && baseline) {
         const img = document.createElement("img");
         comparison = img;
-        img.dataset.assemblyComparison = "";
+        img.dataset.workshopComparison = "";
         img.src = "data:image/png;base64," + baseline;
         img.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none";
         document.documentElement.append(img);

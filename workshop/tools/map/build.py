@@ -1,4 +1,4 @@
-"""Build the private offline reader from a pinned assembly checkout."""
+"""Build the private offline reader from a pinned workshop checkout."""
 import json
 import subprocess
 import sys

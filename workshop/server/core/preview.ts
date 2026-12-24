@@ -26,7 +26,7 @@ export function previewPath(value: unknown): value is string {
 
 export function previewRecipe(value: unknown): value is PreviewRecipe {
   if (!value || typeof value !== "object" || !("path" in value) || !previewPath(value.path)) return false;
-  if ("preset" in value && (value.preset !== "vite" || "command" in value || value.path !== ".assembly-preview/index.html")) return false;
+  if ("preset" in value && (value.preset !== "vite" || "command" in value || value.path !== ".workshop-preview/index.html")) return false;
   if ("check" in value) {
     const check = value.check;
     if (!check || typeof check !== "object" || Array.isArray(check) ||
@@ -39,7 +39,7 @@ export function previewRecipe(value: unknown): value is PreviewRecipe {
 }
 
 export function discoverPreview(top: string, detectApp = false): PreviewRecipe | undefined {
-  for (const path of ["assembly/trial.html", "assembly-trial.html"]) {
+  for (const path of ["workshop/trial.html", "workshop-trial.html"]) {
     const file = join(top, path);
     if (existsSync(file) && lstatSync(file).isFile()) return { path };
   }
@@ -51,7 +51,7 @@ export function discoverPreview(top: string, detectApp = false): PreviewRecipe |
     const lock = JSON.parse(readFileSync(join(top, "package-lock.json"), "utf8"));
     const version = lock.packages?.["node_modules/vite"]?.version ?? "";
     if ((manifest.devDependencies?.vite || manifest.dependencies?.vite) && /^(?:6|7|8)\./.test(version))
-      return { preset: "vite", path: ".assembly-preview/index.html" };
+      return { preset: "vite", path: ".workshop-preview/index.html" };
   } catch { /* An incomplete manifest leaves discovery to the project. */ }
 }
 
@@ -61,7 +61,7 @@ const viteBuild = [
   "sh", "-ec",
   "npm ci && npm install --no-save --package-lock=false --ignore-scripts vite-plugin-singlefile@2.3.4 && " +
     "node --input-type=module -e \"import { build } from 'vite'; import { viteSingleFile } from 'vite-plugin-singlefile'; " +
-    "await build({plugins:[viteSingleFile()],build:{outDir:'.assembly-preview'}})\"",
+    "await build({plugins:[viteSingleFile()],build:{outDir:'.workshop-preview'}})\"",
 ];
 
 export const previewPathNotice = notice("trial-preview-path",
@@ -106,15 +106,14 @@ export async function verifyPreview(config: Config, file: string, check?: Previe
 /** Exercise a committed project without creating a candidate or installing a release. */
 export async function testPreviewSetup(config: Config, checkout: string, ref = "HEAD") {
   const commit = await gitOut(checkout, "rev-parse", "--verify", ref + "^{commit}");
-  const rawProject = await git(checkout, "show", commit + ":workshop.json");
-  const project = parseProject(rawProject.code === 0 ? rawProject.out : await gitOut(checkout, "show", commit + ":assembly.json"));
+  const project = parseProject(await gitOut(checkout, "show", commit + ":workshop.json"));
   const recipe = project.trial?.preview;
   const build = project.build;
   const outputs = isArtifact(build) ? build.outputs.filter(output => /\.html?$/i.test(output.path)) : [];
   const artifact = isArtifact(build) && outputs.length === 1 ? { ...build, outputs } : undefined;
   if (!recipe && !artifact) throw new Error(notice("trial-preview-missing",
     "The project’s live trial is waiting for a build.", "This revision has no project preview or single HTML build output.",
-    "Add trial.preview to assembly.json and run Test trial setup again."));
+    "Add trial.preview to workshop.json and run Test trial setup again."));
   const root = join(config.data, "work");
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "check-preview-"));

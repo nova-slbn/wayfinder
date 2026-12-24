@@ -22,14 +22,9 @@ export function supportsNativeMarks(candidate: Candidate): boolean {
   const key = JSON.stringify([candidate.checkout, candidate.commit]);
   if (!checked.has(key)) {
     if (checked.size >= 256) checked.clear();
-    let config = spawnSync("git", ["show", candidate.commit + ":workshop.json"], {
+    const config = spawnSync("git", ["show", candidate.commit + ":workshop.json"], {
       cwd: candidate.checkout, encoding: "utf8", maxBuffer: 128 * 1024, timeout: 1000,
     });
-    if (config.status !== 0) {
-      config = spawnSync("git", ["show", candidate.commit + ":assembly.json"], {
-        cwd: candidate.checkout, encoding: "utf8", maxBuffer: 128 * 1024, timeout: 1000,
-      });
-    }
     let supported = false;
     if (config.status === 0) {
       try { supported = JSON.parse(config.stdout).trial?.nativeMarks === "qt"; } catch { /* Invalid recipe. */ }
@@ -46,7 +41,7 @@ export async function launchOnHost(config: Config, candidate: Candidate, cwd: st
     "I could not open this trial for marking.", cause, "Retry Open on host.")});
   if (candidate.stage !== "ready" || !supportsNativeMarks(candidate)) {
     const explicitNone = candidate.stage === "ready" && candidate.trial?.nativeMarks === "none";
-    const result = await start(explicitNone ? ["env", "ASSEMBLY_NATIVE_MARKS=none", ...command] : command);
+    const result = await start(explicitNone ? ["env", "WORKSHOP_NATIVE_MARKS=none", ...command] : command);
     return {ok:result.ok, message:result.ok ? success : notice("trial-launch-refused",
       "I left the desktop selection as it was.", "The host did not start the requested launch.", "Check the host log before trying again.")};
   }
@@ -58,9 +53,9 @@ export async function launchOnHost(config: Config, candidate: Candidate, cwd: st
   try {
     mkdirSync(folder, {recursive:true, mode:0o700});
     attempt = mkdtempSync(join(folder, ".launch-"));
-    const result = await start(["env", "ASSEMBLY_NATIVE_MARKS=qt", "ASSEMBLY_QT_MARKS_HOOK=" + hook,
-      "ASSEMBLY_MARKS_ATTEMPT=" + attempt, "ASSEMBLY_QT_MARKS_DIR=" + folder, "ASSEMBLY_MARKS_PROJECT=" + candidate.project,
-      "ASSEMBLY_MARKS_REVISION=" + candidate.commit, "ASSEMBLY_MARKS_ROUND=" + candidate.round, ...command]);
+    const result = await start(["env", "WORKSHOP_NATIVE_MARKS=qt", "WORKSHOP_QT_MARKS_HOOK=" + hook,
+      "WORKSHOP_MARKS_ATTEMPT=" + attempt, "WORKSHOP_QT_MARKS_DIR=" + folder, "WORKSHOP_MARKS_PROJECT=" + candidate.project,
+      "WORKSHOP_MARKS_REVISION=" + candidate.commit, "WORKSHOP_MARKS_ROUND=" + candidate.round, ...command]);
     if (!result.ok) return failed("The host could not start the trial process.");
     unit = result.notes;
     const end = Date.now() + 30_000;

@@ -7,7 +7,7 @@ export async function checkWorld(client, data) {
   const project = "fixture";
   const root = join(
     process.env.HOME,
-    ".local/share/assembly/projects",
+    ".local/share/workshop/projects",
     project,
   );
   mkdirSync(root, { recursive: true });
@@ -25,14 +25,14 @@ export async function checkWorld(client, data) {
     ).trim();
   git("init", "-q", "-b", "main");
   writeFileSync(
-    join(root, "assembly.json"),
+    join(root, "workshop.json"),
     JSON.stringify(
       { id: project, base: "main", checks: ["true"], build: null },
       null,
       2,
     ),
   );
-  git("add", "assembly.json");
+  git("add", "workshop.json");
   git("commit", "-qm", "sample");
   const api = (name, payload = {}) =>
     client.invokePluginRpc("wayfinder", "wayfinder." + name, {

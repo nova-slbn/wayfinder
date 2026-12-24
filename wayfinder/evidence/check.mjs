@@ -15,11 +15,11 @@ const pkg = resolve(process.env.WF_PACKAGE);
 const home = mkdtempSync(join(tmpdir(), "wf-private-"));
 const repo = join(home, "repo"),
   data = join(home, "data");
-process.env.ASSEMBLY_CONFIG = join(home, "assembly.json");
+process.env.WORKSHOP_CONFIG = join(home, "workshop.json");
 process.env.PASEO_HOME = home;
 process.env.HOME = home;
 const save = (path, obj) => writeFileSync(path, JSON.stringify(obj));
-save(process.env.ASSEMBLY_CONFIG, {
+save(process.env.WORKSHOP_CONFIG, {
   data,
   deck: join(home, "deck"),
   downloads: { host: "127.0.0.1", port: 0 },

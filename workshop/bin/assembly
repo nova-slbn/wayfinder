@@ -1,5 +1,0 @@
-#!/bin/sh
-# Starts the line's command-line front with the Node that runs Paseo, whatever PATH the caller has.
-here=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)
-node=${ASSEMBLY_NODE:-node}
-exec "$node" --no-warnings "$here/cli/assembly.ts" "$@"

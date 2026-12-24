@@ -39,7 +39,7 @@ export function compactHtml(trial: CompactTrial, draft: CompactDraft, message = 
       <div class="choices">${choices}</div><div data-feedback="item-${n}"><textarea aria-label="Mark note" placeholder="Mark note" name="note${n}" maxlength="4000">${esc(draft.notes?.[i] ?? mark?.note ?? "")}</textarea></div></fieldset>`;
   }).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(trial.title)} · assembly</title><style>
+<title>${esc(trial.title)} · workshop</title><style>
 :root{font:16px/1.4 system-ui;color:#292922;background:#f6f4eb;accent-color:#2d493d}
 *{box-sizing:border-box}body{width:min(100%,530px);margin:auto;padding:12px}
 pre,legend{overflow-wrap:anywhere}h1{font:600 1.5rem/1.2 Georgia,serif;margin:.25rem 0 1rem}

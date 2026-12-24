@@ -327,7 +327,7 @@ function Voice({ session: s, entry }: { session: Session; entry: Entry }) {
                 }}
               />
             ) : (
-              <Text style={{ ...body, color: L.quiet }}>Type the words or configure a transcription service on the assembly host.</Text>
+              <Text style={{ ...body, color: L.quiet }}>Type the words or configure a transcription service on the workshop host.</Text>
             )}
             <Verb label={entry.includeAudio ? "exclude audio from feedback" : "include audio with feedback"} strong={!!entry.includeAudio} disabled={busy || st.pending} onPress={() => void s.includeAudio()} />
             <Verb label="remove take" disabled={busy || st.pending} onPress={() => (hear(""), void s.take(undefined).catch(() => say(voice("The removal could not be saved."))))} />

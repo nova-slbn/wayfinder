@@ -64,11 +64,11 @@ it.runIf(process.platform === "linux")(
     git(repo, "commit", "-qm", "installed");
     const installed = git(repo, "rev-parse", "HEAD");
     git(repo, "commit", "--allow-empty", "-qm", "unrelated checkout");
-    const assembly = "a".repeat(40);
+    const workshop = "a".repeat(40);
     const provenance = {
       conversation: { clean: true, revision: installed },
-      assembly: { revision: assembly },
-      packageIdentity: installed + ":" + assembly,
+      workshop: { revision: workshop },
+      packageIdentity: installed + ":" + workshop,
     };
     await writeFile(pkg + "/provenance.json", JSON.stringify(provenance));
     const point = (path: string) =>
@@ -188,7 +188,7 @@ it.runIf(process.platform === "linux")(
       JSON.stringify({
         ...provenance,
         conversation: { clean: true, revision: commit },
-        packageIdentity: commit + ":" + assembly,
+        packageIdentity: commit + ":" + workshop,
       }),
     );
     expect((await run("status")).verification).toBe("activated");

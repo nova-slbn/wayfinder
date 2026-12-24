@@ -41,9 +41,9 @@ try {
     assert.equal(Buffer.from(image, "base64").readUInt32BE(), 0x89504e47);
   }
   await send({ action: "compare", show: true });
-  await frame.locator("[data-assembly-comparison]").waitFor();
+  await frame.locator("[data-workshop-comparison]").waitFor();
   await send({ action: "compare", show: false });
-  await frame.locator("[data-assembly-comparison]").waitFor({ state: "detached" });
+  await frame.locator("[data-workshop-comparison]").waitFor({ state: "detached" });
   const edited = frame.getByRole("button", { name: "Rest day" });
   const originalPadding = await edited.evaluate(el => getComputedStyle(el).paddingLeft);
   await send({ action: "spacing-start" });

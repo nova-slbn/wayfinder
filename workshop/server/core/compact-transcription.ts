@@ -21,7 +21,7 @@ export async function compactTranscription(config: Config, req: IncomingMessage,
     chunks.push(chunk);
   }
   if (!size) return res.writeHead(400).end();
-  const dir = mkdtempSync(join(tmpdir(), "assembly-voice-"));
+  const dir = mkdtempSync(join(tmpdir(), "workshop-voice-"));
   try {
     const file = join(dir, "take." + format);
     writeFileSync(file, Buffer.concat(chunks), { mode: 0o600 });

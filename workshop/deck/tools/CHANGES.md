@@ -8,12 +8,12 @@ Only `collect.py` and `commands.json` differ:
 
 - **No gate.** A command with `"gate"` set is reported by `check` and is never built (the gate asks
   `bin/iterate`, which this folder does not have). `main` is protected on Entire instead, and the
-  assembly plugin builds only what the owner accepted.
+  workshop plugin builds only what the owner accepted.
 - **No timer, no watcher.** `watch` refuses, and `check` does not ask for them. The plugin starts
   every build.
 - **No desktop-entry check.** Menu entries belong to the command deck folder.
 - **Its own starter.** `tools/collect.py` in the folder starts this copy, not `bin/iterate deck`.
-- **Its own unpack cache**, `~/.cache/assembly-deck/<command>`, so pruning here never removes a
+- **Its own unpack cache**, `~/.cache/workshop-deck/<command>`, so pruning here never removes a
   version the command deck is running.
 - **Log wording.** A `--ref` build is logged as `ref <commit>`; the plugin always builds by commit.
 - **`check` on a new folder.** It no longer stops when `bin/` or `releases/` does not exist yet.

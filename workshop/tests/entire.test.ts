@@ -13,7 +13,7 @@ test("unknown mergeability does not report a conflict", () => {
 });
 
 test("Entire adapter targets only the pinned review and recovers from a completed change", async () => {
-  const root = mkdtempSync(join(tmpdir(), "assembly-entire-"));
+  const root = mkdtempSync(join(tmpdir(), "workshop-entire-"));
   const repo = join(root, "repo");
   const oldPath = process.env.PATH;
   try {

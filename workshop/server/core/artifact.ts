@@ -50,7 +50,7 @@ export async function buildArtifact(config: Config, checkout: string, commit: st
     const registered = project && join(config.onboard.clones, project);
     const grants = project && Object.hasOwn(config.buildInputs, project) ? config.buildInputs[project] : undefined;
     const grant = grants && Object.hasOwn(grants, name) ? grants[name] : undefined;
-    const configFile = process.env.WORKSHOP_CONFIG || process.env.ASSEMBLY_CONFIG || "~/.config/workshop/config.json";
+    const configFile = process.env.WORKSHOP_CONFIG || "~/.config/workshop/config.json";
     const unavailable = (cause: string) => fail(notice("artifact-input-unavailable",
       "I did not start the build command.", cause,
       `Check buildInputs.${project}.${name} in ${configFile}, then retry the build.`));
@@ -72,7 +72,6 @@ export async function buildArtifact(config: Config, checkout: string, commit: st
       return unavailable(`The directory for input “${name}” could not be resolved for this checkout.`);
     }
     inputs["WORKSHOP_INPUT_" + name.toUpperCase().replaceAll("-", "_")] = directory;
-    inputs["ASSEMBLY_INPUT_" + name.toUpperCase().replaceAll("-", "_")] = directory;
   }
   // The exact commit, not the worktree: git checks every object it writes out.
   const archive = await run("sh", ["-c", 'git -C "$1" archive "$2" | tar -x -C "$3"', "sh", checkout, commit, join(work, "src")], { timeoutMs: 300000 });
@@ -91,15 +90,13 @@ export async function buildArtifact(config: Config, checkout: string, commit: st
         ANDROID_SDK_ROOT: config.android.sdk,
         WORKSHOP_COMMIT: commit,
         WORKSHOP_OUT: join(work, "out"),
-        ASSEMBLY_COMMIT: commit,
-        ASSEMBLY_OUT: join(work, "out"),
       },
     });
     if (built.code !== 0) return fail(`the build command failed (${recipe.command.join(" ")}):\n${tail(built.out, 30)}`);
   }
   const outputs: BuiltOutput[] = [];
   for (const [index, wanted] of recipe.outputs.entries()) {
-    // An output is named relative to the build folder, or to $ASSEMBLY_OUT as "out:<path>".
+    // An output is named relative to the build folder, or to $WORKSHOP_OUT as "out:<path>".
     const fromOut = wanted.path.startsWith("out:");
     const found = fromOut ? inside(realpathSync(join(work, "out")), wanted.path.slice(4)) : inside(cwd, wanted.path);
     if (!found) return fail(`the build left no ${wanted.path}`);
@@ -111,7 +108,7 @@ export async function buildArtifact(config: Config, checkout: string, commit: st
       outputs.push({ label, path: found, open: true });
     } else {
       // A plain folder is handed over as one archive.
-      const zip = join(work, "out", `.assembly-${index}-${basename(found).replace(/[^A-Za-z0-9._-]/g, "-")}.zip`);
+      const zip = join(work, "out", `.workshop-${index}-${basename(found).replace(/[^A-Za-z0-9._-]/g, "-")}.zip`);
       const zipped = await run("python3", ["-I", "-m", "zipfile", "-c", zip, basename(found)], { cwd: join(found, ".."), timeoutMs: 600000 });
       if (zipped.code !== 0) return fail(`could not archive ${wanted.path}: ${tail(zipped.out, 5)}`);
       outputs.push({ label, path: zip, open: false });
@@ -131,7 +128,7 @@ export function keepTree(config: Config, id: string, tree: string): string {
 
 /** Start a program on this machine's desktop, outside this process, so it outlives a plugin reload. */
 export async function launchDetached(name: string, cwd: string, command: string[]): Promise<{ ok: boolean; notes: string }> {
-  const unit = `assembly-launch-${name.replace(/[^A-Za-z0-9]/g, "-").slice(0, 40)}-${randomUUID()}`;
+  const unit = `workshop-launch-${name.replace(/[^A-Za-z0-9]/g, "-").slice(0, 40)}-${randomUUID()}`;
   const started = await run("systemd-run", ["--user", "--collect", "--quiet", `--unit=${unit}`, `--working-directory=${cwd}`, "--", ...command], { timeoutMs: 20000 });
   return { ok: started.code === 0, notes: started.code === 0 ? unit : tail(started.out, 4) };
 }

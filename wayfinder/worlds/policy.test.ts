@@ -12,7 +12,7 @@ it("checks restrictions before dispatch and does not write any git ref", () => {
   git("init", "-q");
   git("remote", "add", "origin", "https://github.com/example/fixture");
   writeFileSync(
-    join(data, "assembly.json"),
+    join(data, "workshop.json"),
     JSON.stringify({ id: project, base: "main" }),
   );
   const before = git("for-each-ref");
@@ -47,7 +47,7 @@ it("keeps inherited rules stable on first use and pins overrides to the global v
   git("init", "-q");
   git("remote", "add", "origin", "https://github.com/example/first");
   writeFileSync(
-    join(data, "assembly.json"),
+    join(data, "workshop.json"),
     JSON.stringify({ id: project, base: "main" }),
   );
   const check = (...args: string[]) =>

@@ -1,6 +1,6 @@
-export const DESTINATIONS = ["assembly", "host", "android"] as const;
+export const DESTINATIONS = ["workshop", "host", "android"] as const;
 export type Destination = typeof DESTINATIONS[number];
-export const destinationLabels = { assembly: "In workshop", host: "On host", android: "On Android" };
+export const destinationLabels = { workshop: "In workshop", host: "On host", android: "On Android" };
 export type DestinationChanges = { only?: Destination[]; add?: Destination[]; exclude?: Destination[] };
 export interface DestinationIntent {
   /** Older recipes without explicit intent use the capabilities published by their build. */

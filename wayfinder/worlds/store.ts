@@ -423,7 +423,7 @@ export function record(
   return { lines };
 }
 
-// Acquire assembly's decision and pipeline leases in a stable order. The final
+// Acquire workshop's decision and pipeline leases in a stable order. The final
 // read and marker swap are synchronous so another RPC cannot slip between them.
 export async function guardedHistory(
   data: string,

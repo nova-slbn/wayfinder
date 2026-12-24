@@ -8,7 +8,7 @@ import {pathToFileURL} from "node:url";
 import {liveDocument} from "../../client/live-document.ts";
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || "playwright-core");
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM});
-const sandbox=mkdtempSync(join(tmpdir(),"assembly-browser-"));
+const sandbox=mkdtempSync(join(tmpdir(),"workshop-browser-"));
 const wrapper=join(sandbox,"line.html");
 try {
   writeFileSync(wrapper,liveDocument(readFileSync("dist/compact-window/line.html","utf8")));

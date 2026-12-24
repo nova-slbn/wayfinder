@@ -1,4 +1,4 @@
-// The assembly deck: desktop builds, filed by the deck tools in this repository (deck/tools/collect.py).
+// The workshop deck: desktop builds, filed by the deck tools in this repository (deck/tools/collect.py).
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ function samePath(a: string, b: string): boolean {
 }
 
 /**
- * What a project's assembly.json says, at one commit, about building one deck command.
+ * What a project's workshop.json says, at one commit, about building one deck command.
  * "recipe": it carries the recipe (an entry in the deck tools' format, without "project").
  * "none": it carries none, so the command's entry in commands.json is used, if it has one.
  */
@@ -75,14 +75,10 @@ function buildProblem(spec: Record<string, unknown>): string | null {
   return null;
 }
 
-/** Read build.recipe from workshop.json (or assembly.json) as committed at `commit` in `repo`. */
+/** Read build.recipe from workshop.json as committed at `commit` in `repo`. */
 export async function recipeAt(repo: string, commit: string, command: string): Promise<ProjectRecipe> {
-  let shown = await git(repo, "show", `${commit}:workshop.json`);
-  let fileLabel = "workshop.json";
-  if (shown.code !== 0) {
-    shown = await git(repo, "show", `${commit}:assembly.json`);
-    fileLabel = "assembly.json";
-  }
+  const shown = await git(repo, "show", `${commit}:workshop.json`);
+  const fileLabel = "workshop.json";
   if (shown.code !== 0) return { kind: "none" };
   let raw: { base?: unknown; build?: { deck?: unknown; recipe?: unknown } | null };
   try {
@@ -223,9 +219,9 @@ export class Deck {
   runs(command: string, version: string): boolean {
     const image = join(this.config.deck, "releases", command, version, "app.AppImage");
     const images = new Set([image, existsSync(image) ? realpathSync(image) : image]);
-    // The unpacked copy is under <cache>/assembly-deck/<command>/<version>/, and the cache is the launch
+    // The unpacked copy is under <cache>/workshop-deck/<command>/<version>/, and the cache is the launch
     // environment's own, so the tail of the path is what identifies it.
-    const unpacked = `/assembly-deck/${command}/${version}/`;
+    const unpacked = `/workshop-deck/${command}/${version}/`;
     let pids: string[];
     try { pids = readdirSync("/proc").filter((name) => /^\d+$/.test(name)); } catch { return false; }
     for (const pid of pids) {
@@ -251,7 +247,7 @@ export class Deck {
 
   /**
    * Build one commit and make it the version that runs. Building a filed commit again does nothing.
-   * With `repo`, a recipe the project carries at that commit (assembly.json build.recipe) is used for this
+   * With `repo`, a recipe the project carries at that commit (workshop.json build.recipe) is used for this
    * build and filed with it; a commit that carries none is built from the command's entry in commands.json,
    * or refused. A command joins commands.json at its first such build. `accepted`: this is the build of an
    * accepted merge, so its recipe becomes the command's entry in commands.json.
@@ -264,7 +260,7 @@ export class Deck {
   }
 
   private async withRecipe<T>(recipe: Record<string, unknown>, act: (file: string) => Promise<T>): Promise<T> {
-    const folder = mkdtempSync(join(tmpdir(), "assembly-recipe-"));
+    const folder = mkdtempSync(join(tmpdir(), "workshop-recipe-"));
     try {
       writeFileSync(join(folder, "recipe.json"), JSON.stringify(recipe));
       return await act(join(folder, "recipe.json"));

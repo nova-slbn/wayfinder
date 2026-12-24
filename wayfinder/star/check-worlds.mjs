@@ -37,7 +37,7 @@ for (const [tag, width, height] of [["wide", 1280, 850], ["phone", 384, 832]]) {
   assert.equal(await b("set up world").isDisabled(), true);
   await p.getByLabel("Destination Entire project").fill(" re-wind ");
   await box("keep world setting (automatic for new worlds)").click();
-  await box("in assembly").click();
+  await box("in workshop").click();
   await box("on host").click();
   await b("setup options").click();
   await p.getByLabel("Standalone HTML trial path").fill("trial/index.html");
@@ -45,7 +45,7 @@ for (const [tag, width, height] of [["wide", 1280, 850], ["phone", 384, 832]]) {
   await shot("2-add");
   await b("set up world").click();
   await b(/^re-wind, setting up/, false).waitFor();
-  assert.deepEqual(await last("line.onboard"), { link: "https://github.com/fixture/re-wind", destinations: ["assembly", "host"], inside: true, preview: "trial/index.html", check: "npm test", copyToEntire: "re-wind" });
+  assert.deepEqual(await last("line.onboard"), { link: "https://github.com/fixture/re-wind", destinations: ["workshop", "host"], inside: true, preview: "trial/index.html", check: "npm test", copyToEntire: "re-wind" });
   assert.equal(await p.getByLabel("Repository link for this world").inputValue(), "");
   // A refused request keeps the form and says why.
   await p.getByLabel("Repository link for this world").fill("https://entire.com/fixture/form");
@@ -63,7 +63,7 @@ for (const [tag, width, height] of [["wide", 1280, 850], ["phone", 384, 832]]) {
   await b("setup").click();
   await p.getByText("Setup files · done: Pushed to a branch.").waitFor();
   await b("test trial setup").click();
-  await p.getByText("The trial opened in assembly.").waitFor();
+  await p.getByText("The trial opened in workshop.").waitFor();
   assert.deepEqual(await last("line.test_trial_setup"), { id: "lanes-between" });
   await shot("3-setup");
   await b("i've done my steps").click();

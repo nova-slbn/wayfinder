@@ -11,7 +11,7 @@ The checkout includes workshop sources under `workshop/`. The interface is the s
 ## Checks
 
 - `npm run typecheck` checks both TypeScript projects. `npm test` exercises the renderer, practice library, permissions, session hooks and disposable repair path.
-- `npm run test:workshop` runs the workshop integration suite. The desktop fixtures require runtime kits and the AppImage kit in the assembly deck tools directory or ASSEMBLY_TEST_KITS. Keep the optional kernel exhaustion tests off for routine use.
+- `npm run test:workshop` runs the workshop integration suite. The desktop fixtures require runtime kits and the AppImage kit in the workshop deck tools directory or WORKSHOP_TEST_KITS. Keep the optional kernel exhaustion tests off for routine use.
 - `node wayfinder/star/preview.mjs` builds an offline preview of the star on a mock host, or of a built package with WF_PACKAGE set. `node wayfinder/star/journeys.mjs [package]` walks every destination at phone and desktop size.
 - For browser checks set CHROME and WAYFINDER_CHROME to a local Chromium executable. The private checker can also discover Chromium in the local Playwright cache. `node runtime/test.mjs dist/package` exercises the packaged runner. Set HOST_SRC to the matching Paseo app source directory for the web host projection.
 - The Traverse verification script runs the conversation, browser, CLI, private agent tool, media, permission and daemon checks. It needs FFmpeg, the Paseo CLI, jq and Linux namespaces. See TRANSITION.md for the release procedure.

@@ -10,7 +10,7 @@ import { Downloads } from "../server/core/downloads.ts";
 import { Media, mediaKind } from "../server/core/media.ts";
 
 test("feedback page saves files and hands them over", async () => {
-  const data = mkdtempSync(join(tmpdir(), "assembly-feedback-"));
+  const data = mkdtempSync(join(tmpdir(), "workshop-feedback-"));
   const port = 20000 + Math.floor(Math.random() * 20000);
   const downloads = new Downloads(data, "127.0.0.1", port);
   const tested = "a".repeat(40);
@@ -59,7 +59,7 @@ test("media kinds", () => {
 });
 
 test("a text proof is read whole when short, and by its two ends when long; a binary file is refused", () => {
-  const dir = mkdtempSync(join(tmpdir(), "assembly-text-"));
+  const dir = mkdtempSync(join(tmpdir(), "workshop-text-"));
   try {
     const media = new Media(dir);
     writeFileSync(join(dir, "short.log"), "one\ntwo\n");
@@ -78,7 +78,7 @@ test("a text proof is read whole when short, and by its two ends when long; a bi
 });
 
 test("a host window uses loopback and submits to the same trial as the configured downloads address", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "assembly-host-window-"));
+  const dir = mkdtempSync(join(tmpdir(), "workshop-host-window-"));
   const config = defaults(dir);
   config.transcribe = [process.execPath, "-e", "process.stdout.write(require('node:fs').readFileSync(process.argv[1]))"];
   const downloads = new Downloads(dir, "127.0.0.2", 20000 + Math.floor(Math.random() * 20000), config);

@@ -127,7 +127,7 @@ export function resolveCoreConfig(overrides: Partial<CoreConfig> = {}): CoreConf
       (process.env.WAYFINDER_TOKEN_FILE || join(homedir(), ".config/wayfinder/core-token")),
     workshopDir:
       overrides.workshopDir ??
-      (process.env.WAYFINDER_WORKSHOP_DIR || join(homedir(), ".local/share/assembly")),
+      (process.env.WAYFINDER_WORKSHOP_DIR || join(homedir(), ".local/share/workshop")),
     runtimeDir:
       overrides.runtimeDir ??
       (process.env.WAYFINDER_RUNTIME_DIR || join(import.meta.dirname, "runtime")),

@@ -10,8 +10,8 @@ it("recovers lost launch acknowledgement without a second send", async () => {
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
   git("init", "-q");
-  writeFileSync(join(cwd, "assembly.json"), '{"id":"fixture"}');
-  git("add", "assembly.json");
+  writeFileSync(join(cwd, "workshop.json"), '{"id":"fixture"}');
+  git("add", "workshop.json");
   git(
     "-c",
     "user.name=fixture",
@@ -84,8 +84,8 @@ it("prepares separate pinned implementation worktrees and repeats only intention
       { cwd: dir, encoding: "utf8" },
     ).trim();
   git(cwd, "init", "-q", "-b", "main");
-  writeFileSync(join(cwd, "assembly.json"), '{"id":"fixture"}');
-  git(cwd, "add", "assembly.json");
+  writeFileSync(join(cwd, "workshop.json"), '{"id":"fixture"}');
+  git(cwd, "add", "workshop.json");
   git(cwd, "commit", "-qm", "pin");
   const t = {
     project: "fixture",
@@ -137,7 +137,7 @@ it("prepares separate pinned implementation worktrees and repeats only intention
     const req = create.mock.calls.at(-1)![0];
     expect(git(req.cwd, "rev-parse", "HEAD")).toBe(t.commit);
     expect(git(req.cwd, "branch", "--show-current")).toMatch(/^wayfinder-/);
-    expect(req.prompt).toContain("assembly submit");
+    expect(req.prompt).toContain("wayfinder submit");
     expect(req.prompt).not.toContain("Read-only project investigation");
     expect((await run(task)).agent).toBe(started.agent);
   }

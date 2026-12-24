@@ -1,4 +1,4 @@
-// A self-contained example opened on the desktop by assembly's existing artifact launcher.
+// A self-contained example opened on the desktop by workshop's existing artifact launcher.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
@@ -24,7 +24,7 @@ function build() {
   mkdirSync(output, { recursive: true });
   writeFileSync(join(output, "practice.html"), counter);
   const trial = {
-    project: "assembly sample", title: "Workout counter", revision: process.env.ASSEMBLY_COMMIT ?? "sample",
+    project: "workshop sample", title: "Workout counter", revision: process.env.WORKSHOP_COMMIT ?? "sample",
     round: 1, works: "Works", fails: "Fails", lastFeedback: "",
     items: [{ title: "Record a set", expect: "The counter increases each time you record a set.",
       proofPath: "data:text/html;base64," + Buffer.from(counter).toString("base64") }],
@@ -35,7 +35,7 @@ function build() {
 const sampleForm=document.querySelector("form");
 sampleForm.querySelector('[value=send]').textContent='Finish sample';
 const savedDB=new Promise((resolve,reject)=>{
-  const request=indexedDB.open("assembly-compact-sample",1);
+  const request=indexedDB.open("workshop-compact-sample",1);
   request.onupgradeneeded=()=>request.result.createObjectStore("drafts");
   request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
 });
@@ -74,14 +74,14 @@ sampleForm.onsubmit=async e=>{
 switch(process.argv[2]) {
   case "prepare": {
     compactBrowser();
-    const mode = process.env.ASSEMBLY_MODE;
-    if (mode !== "trial" && mode !== "accepted") throw new Error("Missing assembly mode");
+    const mode = process.env.WORKSHOP_MODE;
+    if (mode !== "trial" && mode !== "accepted") throw new Error("Missing workshop mode");
     writeFileSync(scopeFile, mode);
     break;
   }
   case "open": {
     const mode = readFileSync(scopeFile, "utf8");
-    if (mode !== "trial" && mode !== "accepted") throw new Error("Invalid assembly mode");
+    if (mode !== "trial" && mode !== "accepted") throw new Error("Invalid workshop mode");
     const config=loadConfig();
     // A stable loopback origin keeps the sample's IndexedDB drafts across launches.
     const addressFile=join(output,mode+"-address.json");

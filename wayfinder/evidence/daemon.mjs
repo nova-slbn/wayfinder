@@ -24,7 +24,7 @@ test("Paseo daemon loads wayfinder alone and shares the journal with the package
   process.chdir(home);
   process.env.HOME = home;
   process.env.PASEO_HOME = paseo;
-  process.env.ASSEMBLY_CONFIG = join(home, "profile.json");
+  process.env.WORKSHOP_CONFIG = join(home, "profile.json");
   const listen = "127.0.0.1:26437";
   writeFileSync(
     join(paseo, "config.json"),
@@ -35,7 +35,7 @@ test("Paseo daemon loads wayfinder alone and shares the journal with the package
     }),
   );
   writeFileSync(
-    process.env.ASSEMBLY_CONFIG,
+    process.env.WORKSHOP_CONFIG,
     JSON.stringify({
       data,
       deck: join(home, "deck"),

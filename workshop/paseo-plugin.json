@@ -1,6 +1,6 @@
 {
-  "id": "assembly",
-  "name": "assembly",
+  "id": "workshop",
+  "name": "workshop",
   "description": "Review changes, try builds and decide what to merge.",
   "media": [],
   "requirements": {

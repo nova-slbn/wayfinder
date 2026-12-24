@@ -51,10 +51,10 @@
     "submit": {
       "name": "Hand in a committed branch",
       "kind": "work",
-      "method": "An agent submits from its worktree through Paseo or the assembly command. The line checks for a clean feature branch ahead of its base, pushes it when there is a remote, and records the commit. Another submission on that live branch starts a new round on the same card.",
+      "method": "An agent submits from its worktree through Paseo or the wayfinder command. The workshop checks for a clean feature branch ahead of its base, pushes it when there is a remote, and records the commit. Another submission on that live branch starts a new round on the same card.",
       "refs": [
         [
-          "cli/assembly.ts",
+          "cli/wayfinder.ts",
           "submit",
           151,
           168
@@ -86,7 +86,7 @@
     "checks": {
       "name": "Run the project’s checks",
       "kind": "decision",
-      "method": "Assembly reads the recipe and runs its commands from a snapshot of the submitted commit. Editing the author’s checkout during the run does not change this snapshot. A failed command stops the run and sends a diagnostic to the author. A newer submission takes over. When downloads are available, the card links the command log to the tested commit.",
+      "method": "Workshop reads the recipe and runs its commands from a snapshot of the submitted commit. Editing the author’s checkout during the run does not change this snapshot. A failed command stops the run and sends a diagnostic to the author. A newer submission takes over. When downloads are available, the card links the command log to the tested commit.",
       "refs": [
         [
           "server/core/line.ts",
@@ -373,7 +373,7 @@
     "filed": {
       "name": "Use the accepted version",
       "kind": "work",
-      "method": "The card records the landed commit. A desktop recipe files a build of that commit. Saved builds can switch the active version later. For an artifact with setup, assembly installs in accepted mode. A missing input can leave the merge complete and the installation pending. A matching downloadable build can keep its trial links.",
+      "method": "The card records the landed commit. A desktop recipe files a build of that commit. Saved builds can switch the active version later. For an artifact with setup, workshop installs in accepted mode. A missing input can leave the merge complete and the installation pending. A matching downloadable build can keep its trial links.",
       "refs": [
         [
           "server/core/line.ts",
@@ -455,7 +455,7 @@
     "reject": {
       "name": "Reject a trial and check cleanup",
       "kind": "human",
-      "method": "When the rejected trial is selected, assembly attempts to restore the previous desktop version. A first trial can leave nothing selected. A different active version stays selected. The line also tries the project’s removal command where available. Check the card for leftovers. The worktree and branch remain.",
+      "method": "When the rejected trial is selected, workshop attempts to restore the previous desktop version. A first trial can leave nothing selected. A different active version stays selected. The workshop also tries the project’s removal command where available. Check the card for leftovers. The worktree and branch remain.",
       "refs": [
         [
           "server/core/line.ts",
@@ -587,7 +587,7 @@
     "onboard": {
       "name": "Put a repository on the line",
       "kind": "human",
-      "method": "Paste the repository link in Projects or run assembly onboard. Setup records each step. On Entire it prepares the project configuration and Paseo registration. On GitHub it proposes the setup files on a branch for the owner to merge and recheck. The configuration supplies the checks and build recipe for future submissions. In assembly can detect a standalone HTML trial or a locked Vite project. Use Test trial setup to repeat the viewer check.",
+      "method": "Paste the repository link in Projects or run wayfinder onboard. Setup records each step. On Entire it prepares the project configuration and Paseo registration. On GitHub it proposes the setup files on a branch for the owner to merge and recheck. The configuration supplies the checks and build recipe for future submissions. In workshop can detect a standalone HTML trial or a locked Vite project. Use Test trial setup to repeat the viewer check.",
       "refs": [
         [
           "client/line.tsx",

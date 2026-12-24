@@ -1,6 +1,6 @@
 import { resolveDestinations, validChanges, type Destination, type DestinationIntent, type DestinationChanges } from "../../shared/destinations.ts";
 // How a candidate is tried and judged. The build says what is made; the trial form says what the owner
-// looks at, and how they answer. A project gives a default form in assembly.json ("trial": {"form": ...});
+// looks at, and how they answer. A project gives a default form in workshop.json ("trial": {"form": ...});
 // each submit may choose another and must list the things to try. Before a candidate is recorded, the line
 // checks the form can show every item, so a card never offers a trial that cannot show the change.
 import { copyFileSync, existsSync, mkdirSync, rmSync, statSync } from "node:fs";
@@ -151,7 +151,7 @@ export async function planTrial(top: string, baseRef: string, commit: string, pr
     return {ok:false, message:notice("trial-marking-invalid", "I did not record this submission.", "The native marking choice is unknown.", "Choose qt or none and submit again.")};
   }
   if (input.destinations !== undefined && !validChanges(input.destinations)) {
-    const cause = "Destination edits need distinct assembly, host or android entries. Use only by itself or use add and exclude with separate entries.";
+    const cause = "Destination edits need distinct workshop, host or android entries. Use only by itself or use add and exclude with separate entries.";
     return { ok: false, message: notice("trial-destinations-invalid", "I did not record this submission.", cause, "Correct the destination edit and submit again.") };
   }
   const build = project.build;
@@ -159,7 +159,7 @@ export async function planTrial(top: string, baseRef: string, commit: string, pr
   const planned = resolveDestinations(configured ?? [], input.destinations);
   const declared = !!(input.form || project.trial?.form);
   const form = input.form ?? project.trial?.form ??
-    (input.inside || planned.requested.includes("assembly") ? "run" : derivedForm(build));
+    (input.inside || planned.requested.includes("workshop") ? "run" : derivedForm(build));
   const interactive = form === "run" || form === "looks";
   const legacyInside = input.inside ?? (interactive && (project.trial?.inside ?? !!project.trial?.preview));
   const given = (input.items ?? []).map((item) => ({
@@ -172,10 +172,10 @@ export async function planTrial(top: string, baseRef: string, commit: string, pr
   const htmlOutputs = outputs.filter(output => /\.html?$/i.test(output.path));
   const htmlOutput = htmlOutputs.length === 1 && !!htmlOutputs[0].label;
   const attachedLive = given.some(item => item.proof && !/^https:/.test(item.proof) && (/\.html?$/i.test(item.proof) || /^(build:|project:preview$)/.test(item.proof)));
-  if (legacyInside || attachedLive || (form === "looks" && htmlOutput)) inferred.push("assembly");
+  if (legacyInside || attachedLive || (form === "looks" && htmlOutput)) inferred.push("workshop");
   if (build && ("deck" in build || (isArtifact(build) && build.launch?.length))) inferred.push("host");
   const destinations = configured ? planned : input.destinations ? resolveDestinations(inferred, input.destinations) : undefined;
-  const inside = destinations ? interactive && destinations.requested.includes("assembly") &&
+  const inside = destinations ? interactive && destinations.requested.includes("workshop") &&
     !!(project.trial?.preview || attachedLive || htmlOutput || input.inside) : legacyInside;
   if (inside && !interactive) causes.push("An inside trial needs the run or looks form.");
   const problem = declared && !((inside || destinations) && form === "run") ? buildProblem(form, project.build) : null;
@@ -202,7 +202,7 @@ export async function planTrial(top: string, baseRef: string, commit: string, pr
     const source = item.proof || (inside && project.trial?.preview ? PROJECT_PREVIEW : defaultProof);
     const proof = source === PROJECT_PREVIEW && project.trial?.preview ? source : source ? proofFile(source) : null;
     if (inside && !(proof === PROJECT_PREVIEW || proof?.startsWith("build:") || (proof && !/^https:/.test(proof) && /\.html?$/i.test(proof)))) {
-      causes.push(`“${item.title}” needs a standalone HTML build to run inside assembly. Set trial.preview in assembly.json or attach an HTML proof.`);
+      causes.push(`“${item.title}” needs a standalone HTML build to run inside workshop. Set trial.preview in workshop.json or attach an HTML proof.`);
     }
     const before = item.before ? proofFile(item.before) : null;
     if (item.proof && !proof) missing.push(item.proof);
@@ -250,7 +250,7 @@ const TEXT_LIMIT = 60;
 export async function changedPassages(top: string, baseRef: string, commit: string): Promise<{ file: string; before: string; after: string }[]> {
   const numstat = await gitOut(top, "diff", "--numstat", `${baseRef}...${commit}`);
   const text = numstat.split("\n").filter(Boolean).map((line) => line.split("\t"))
-    .filter(([added, removed, file]) => added !== "-" && removed !== "-" && file && file !== "workshop.json" && file !== "assembly.json").map(([, , file]) => file);
+    .filter(([added, removed, file]) => added !== "-" && removed !== "-" && file && file !== "workshop.json").map(([, , file]) => file);
   const passages: { file: string; before: string; after: string }[] = [];
   for (const file of text) {
     const diff = await gitOut(top, "diff", "--unified=0", `${baseRef}...${commit}`, "--", file);
@@ -302,7 +302,7 @@ export function marksForAgent(trial: Trial | undefined, marks: Mark[]): string {
 }
 
 /**
- * The trial from `assembly submit` flags: --form F, then --item "Title => what should happen" for each thing to try,
+ * The trial from `wayfinder submit` flags: --form F, then --item "Title => what should happen" for each thing to try,
  * each followed by its own --proof and --before; --with REF for each joined candidate. Or --trial JSON (or @file).
  */
 export function trialFromArgs(args: string[], readFile: (path: string) => string): TrialInput | { error: string } {

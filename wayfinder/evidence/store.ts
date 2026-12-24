@@ -244,14 +244,8 @@ export class Atlas {
   async createWorld(id: string, root: string) {
     key.parse(id);
     const revision = (await git(root, "rev-parse", "--verify", "HEAD")).trim();
-    let recipeFile = "workshop.json";
-    let raw: string;
-    try {
-      raw = await git(root, "show", revision + ":workshop.json");
-    } catch {
-      recipeFile = "assembly.json";
-      raw = await git(root, "show", revision + ":assembly.json");
-    }
+    const recipeFile = "workshop.json";
+    const raw = await git(root, "show", revision + ":workshop.json");
     const recipe = JSON.parse(raw);
     if (recipe.id !== id || raw.length > 65536) throw Error("world-recipe");
     const lines = raw.trimEnd().split("\n");

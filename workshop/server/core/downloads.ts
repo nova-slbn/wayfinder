@@ -136,7 +136,7 @@ export class Downloads {
     const compact = /^\/trial\/[0-9a-f]{64}\/([a-z0-9][a-z0-9._-]*)\/([0-9a-f]{40,64})\/(\d+)$/.exec(path);
     if (compact && new URL(this.compactUrl(compact[1], compact[2], Number(compact[3]))).pathname === path) {
       void this.compactPage(compact[1], compact[2], Number(compact[3]), request, response).catch(error => {
-        console.error("assembly compact trial:", error);
+        console.error("workshop compact trial:", error);
         if (!response.headersSent) response.writeHead(500);
         response.end();
       });

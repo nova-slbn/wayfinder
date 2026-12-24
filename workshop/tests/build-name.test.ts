@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { buildName } from "../server/core/build-name.ts";
 
 test("a build keeps its name across reads, including after the first pool fills", t => {
-  const dir = mkdtempSync(join(tmpdir(), "assembly-names-"));
+  const dir = mkdtempSync(join(tmpdir(), "workshop-names-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const names = Array.from({length: 801}, (_, round) => buildName(dir, "project", "same-revision", round));
   assert.equal(new Set(names).size, names.length);

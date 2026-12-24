@@ -117,7 +117,7 @@ function editor(host,target) {
   host.append(recordButton);
   if(form.dataset.destination || target==='general'){
     const hint=document.createElement('small');
-    hint.textContent=form.dataset.destination?'Recording transcribes with '+form.dataset.destination+'.':'Audio only. Configure assembly transcription to add words.';
+    hint.textContent=form.dataset.destination?'Recording transcribes with '+form.dataset.destination+'.':'Audio only. Configure workshop transcription to add words.';
     host.append(hint);
   }
   host.append(list);host.onpaste=e=>{

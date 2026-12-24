@@ -11,13 +11,13 @@ out=$1
 old=$(cat "$out/previous")
 new="$out/package"
 export WF_SERVER=$(cat "$out/server")
-export WF_DOWNLOAD_HOST=$(jq -er .downloads.host ~/.config/assembly/config.json)
+export WF_DOWNLOAD_HOST=$(jq -er .downloads.host ~/.config/workshop/config.json)
 test "$(jq -er .serverId ~/.paseo/paseo.pid)" = "$WF_SERVER"
 prior=$(cat "$out/previous-id")
 [[ "$prior" == wayfinder || "$prior" == wayfinder-combined ]]
 settings="$HOME/.paseo/plugin-settings/$prior"
-data="$HOME/.local/share/assembly"
-deck="$HOME/Documents/assembly deck"
+data="$HOME/.local/share/workshop"
+deck="$HOME/Documents/workshop deck"
 bins="$HOME/.local/bin"
 id=$prior
 server="$(npm root -g)/@getpaseo/cli/node_modules/@getpaseo/server"
@@ -35,10 +35,9 @@ function probe(){
  node "$here/probe.mjs" "$server" "$HOME/.paseo" "$id" "$1" "$2" "$3" "$4"
 }
 function links(){
- for name in assembly wayfinder; do
-   ln -s "$1/bin/$name" "$bins/.$name-$$"
-   mv -Tf "$bins/.$name-$$" "$bins/$name"
- done
+ ln -s "$1/bin/wayfinder" "$bins/.wayfinder-$$"
+ mv -Tf "$bins/.wayfinder-$$" "$bins/wayfinder"
+ rm -f "$bins/assembly"
 }
 function path_for(){ jq -r --arg id "$1" '.plugins[$id].path // ""' "$config"; }
 function install_release(){
@@ -75,17 +74,16 @@ if [[ ${2:-} == rollback ]];then
  restore
  exit
 fi
-test -z "${ASSEMBLY_CONFIG:-}"
+test -z "${WORKSHOP_CONFIG:-}"
 test "${PASEO_HOME:-$HOME/.paseo}" = "$HOME/.paseo"
 test "$(path_for "$prior")" = "$old"
-test "$(readlink "$bins/assembly")" = "$old/bin/assembly"
 test "$(readlink "$bins/wayfinder")" = "$old/bin/wayfinder"
 test ! -e "$out/paseo-before.json"
 test "$(git rev-parse HEAD)" = "$(cat "$out/pin")"
 test -z "$(git status --porcelain)"
 (cd "$new"; find . -type f -print0 | sort -z | xargs -0 sha256sum | cmp - "$out/verified")
 test "$(jq -er .conversation.revision "$new/provenance.json")" = "$(cat "$out/pin")"
-test "$(jq -er .assembly.revision "$new/provenance.json")" = "$(git rev-parse HEAD:workshop)"
+test "$(jq -er .workshop.revision "$new/provenance.json")" = "$(git rev-parse HEAD:workshop)"
 test "$(cat "$out/source")/.git" = "$(git rev-parse --path-format=absolute --git-common-dir)"
 if [[ "$prior" != wayfinder && -n "$(path_for wayfinder)" ]]; then
  jq -e '.plugins.wayfinder | .enabled==false and .source=="directory"' "$config"
@@ -93,7 +91,7 @@ if [[ "$prior" != wayfinder && -n "$(path_for wayfinder)" ]]; then
 fi
 idle
 cp "$config" "$out/paseo-before.json"
-cp ~/.config/assembly/config.json "$out/assembly-before.json"
+cp ~/.config/workshop/config.json "$out/workshop-before.json"
 paseo plugin ls --json > "$out/plugins-before.json"
 paseo plugin logs "$id" > "$out/log-before" || true
 probe before "$out/before.json" - "$old"
@@ -127,13 +125,12 @@ ss -H -ltnp '( sport = :6769 )' |grep -q "pid=$pid,"
 lslocks -n -o PID,PATH |grep -F "$data/work/delivery-worker.lock" > "$out/lock"
 test "$(wc -l < "$out/lock")" = 1
 links "$new"
-for n in assembly wayfinder;do
- [[ -n "$trial" ]] || continue
- "$bins/$n" --json show "$trial" > "$out/$n-after.json"
- cmp <(jq -S .data.target "$out/show-before.json") <(jq -S .data.target "$out/$n-after.json")
-done
+if [[ -n "$trial" ]]; then
+ "$bins/wayfinder" --json show "$trial" > "$out/wayfinder-after.json"
+ cmp <(jq -S .data.target "$out/show-before.json") <(jq -S .data.target "$out/wayfinder-after.json")
+fi
 paseo plugin ls --json > "$out/plugins-after.json"
-jq -e 'any(.[]; .id=="wayfinder" and .status=="running" and .enabled) and all(.[]; if .id=="assembly" or .id=="genui" or .id=="wayfinder-combined" or .id=="chat-preview" then .enabled==false else true end)' "$out/plugins-after.json"
+jq -e 'any(.[]; .id=="wayfinder" and .status=="running" and .enabled) and all(.[]; if .id=="genui" or .id=="wayfinder-combined" or .id=="chat-preview" then .enabled==false else true end)' "$out/plugins-after.json"
 # Startup reconciliation holds a short-lived decision lock per open trial.
 # Wait for a quiet interval without touching locks or excluding any records.
 quiet=0

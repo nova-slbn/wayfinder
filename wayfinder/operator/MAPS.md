@@ -6,7 +6,7 @@ Each entry records the time and both source revisions. There is no passive track
 
 Pull **maps** on the wayfinder star or in the agent panel. The route **wayfinder · journal** uses this package’s actual save, follow-up and restart code. The previous delivery rehearsal is archived. Follow a path to a station, reveal its explanation and inspect the source. Follow a link forward to a consumer or back to the station you came from. Record what you tried and its environment. A challenge records the counterexample. Notes are private to this delivery profile and do not approve anything. A draft is editable before sending.
 
-Run `wayfinder map --help` for the CLI. The included example imports from the sleight Git checkout at the pinned historical revision. Use an isolated ASSEMBLY_CONFIG during testing.
+Run `wayfinder map --help` for the CLI. The included example imports from the sleight Git checkout at the pinned historical revision. Use an isolated WORKSHOP_CONFIG during testing.
 
     wayfinder map import examples/sleight.json /path/to/sleight
     wayfinder --json map show sleight switch
@@ -44,7 +44,7 @@ For agents, use `wayfinder map show MAP` to find the current basis and the exact
 [
   {
     "station": "checks",
-    "evidence": "At revision abc1234, assembly.json line 5 runs only true. The station says it runs the test suite.",
+    "evidence": "At revision abc1234, workshop.json line 5 runs only true. The station says it runs the test suite.",
     "method": "The configured check exits successfully without running the test suite."
   }
 ]

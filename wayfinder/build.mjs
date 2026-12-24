@@ -11,10 +11,10 @@ const [destination = "dist/wayfinder"] = process.argv.slice(2);
 const project = resolve(import.meta.dirname, "..");
 const output = resolve(destination);
 const git = (cwd, args) => execFileSync("git", ["-C", cwd, ...args]);
-const assemblyRevision = git(project, ["rev-parse", "HEAD:workshop"]).toString().trim();
+const workshopRevision = git(project, ["rev-parse", "HEAD:workshop"]).toString().trim();
 const conversationRevision = git(project, ["rev-parse", "HEAD"]).toString().trim();
 const cleanConversation = !git(project, ["status", "--porcelain", "--untracked-files=normal"]).length;
-const packageIdentity = `${conversationRevision}:${assemblyRevision}`;
+const packageIdentity = `${conversationRevision}:${workshopRevision}`;
 await mkdir(dirname(output), { recursive: true });
 const stage = await mkdtemp(join(dirname(output), ".wayfinder-"));
 try {
@@ -59,24 +59,9 @@ try {
     setCommandGuard((command, cmdArgs, cwd) => policyGuard(policyData ??= loadWorkshopConfig().data, command, cmdArgs, cwd) ? policyBlocked : null);
     setOnboardGuard((id, kind, scopes) => policyDenied(loadWorkshopConfig().data, id, kind, scopes) ? policyBlocked : null);
   `;
-  await build({
-    stdin: { contents: cliGuardSetup + `
-      import { launch } from ${JSON.stringify(importsFrom+"/cli/commands.ts")};
-      launch("assembly");
-    `, resolveDir: project, loader: "ts" },
-    bundle: true,
-    packages: "external",
-    format: "esm",
-    platform: "node",
-    target: "node22",
-    outfile: join(delivery, "runtime", "cli", "assembly.mjs"),
-  });
-  for (const name of ["wayfinder", "assembly"]) {
-    const content = await readFile(join(delivery, "bin", name), "utf8");
-    await writeFile(join(stage, "bin", name), content
-      .replace('$here/cli/wayfinder.ts', '$here/delivery/runtime/cli/wayfinder.mjs')
-      .replace('$here/cli/assembly.ts', '$here/delivery/runtime/cli/assembly.mjs'), { mode: 0o755 });
-  }
+  const content = await readFile(join(delivery, "bin", "wayfinder"), "utf8");
+  await writeFile(join(stage, "bin", "wayfinder"), content
+    .replace('$here/cli/wayfinder.ts', '$here/delivery/runtime/cli/wayfinder.mjs'), { mode: 0o755 });
   // The archived route stays reproducible without access to the source checkouts.
   const route = JSON.parse(await readFile(join(project,"wayfinder/map/archive.json"),"utf8"));
   const sample = { ...route, id:"wayfinder", title:"wayfinder · delivery", scope:"Historical delivery rehearsal",
@@ -267,10 +252,10 @@ try {
     },
     "package.json": {
       name: "wayfinder", version: JSON.parse(await readFile(join(project,"package.json"),"utf8")).version, private: true, type: "module",
-      bin: { wayfinder: "bin/wayfinder", assembly: "bin/assembly" },
+      bin: { wayfinder: "bin/wayfinder" },
       engines: { node: ">=22.18.0" },
     },
-    "provenance.json": { packageIdentity, sourceTree:git(project,["rev-parse","HEAD^{tree}"]).toString().trim(), conversation: { revision: conversationRevision, clean: cleanConversation }, assembly: { revision: assemblyRevision } },
+    "provenance.json": { packageIdentity, sourceTree:git(project,["rev-parse","HEAD^{tree}"]).toString().trim(), conversation: { revision: conversationRevision, clean: cleanConversation }, workshop: { revision: workshopRevision } },
   })) await writeFile(join(stage, file), JSON.stringify(data, null, 2) + "\n");
   for (const file of ["README.md", "OVERVIEW.md", "TRANSITION.md", "DISTRIBUTION.md","IMPLEMENTATION.md","MAPS.md"]) await cp(join(project, "wayfinder", "operator", file), join(stage, file));
   await rename(stage, output);

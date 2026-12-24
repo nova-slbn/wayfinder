@@ -881,7 +881,7 @@ function CandidateCard(props: { refresh(): Promise<void>; drafts: Drafts; setDra
     || card.title.toLowerCase().startsWith(project + " ");
   const note = card.note;
   const check = card.checkEvidence;
-  const checkTitle = `Assembly checks ${check?.ok ? "passed" : "failed"} · ${card.commit}`;
+  const checkTitle = `Workshop checks ${check?.ok ? "passed" : "failed"} · ${card.commit}`;
   const host = card.launchable && !card.installPending && !card.setupOnly;
   const both = !!card.compactUrl && host;
   const feedbackInput = <TextInput value={text} editable={!sending} multiline
@@ -909,13 +909,13 @@ function CandidateCard(props: { refresh(): Promise<void>; drafts: Drafts; setDra
           {card.compactUrl || host ? <View style={{ gap: 4 }}>
             {both ? <Text style={body}>Open</Text> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {card.compactUrl ? <Button theme={theme} label={both ? "In assembly" : "Open in assembly"}
+              {card.compactUrl ? <Button theme={theme} label={both ? "In workshop" : "Open in workshop"}
                 disabled={preparing || props.busy} onPress={() => props.platform === "web" ? void start(true) : void openExternalUrl(card.compactUrl!)} /> : null}
               {host ? <Button theme={theme} label={setupMessage.endsWith("native-marks-required") ? "Retry Open on host" : both ? "On host" : "Open on host"}
                 disabled={preparing || props.busy} onPress={() => void start()} /> : null}
             </View>
           </View> : null}
-          {card.unavailableDestinations?.map(d => <Text key={d} style={body}>{destinationLabels[d]} · {d === "android" ? "Device launch unavailable. An APK download is separate." : d === "assembly" ? "No live preview available for this round." : "No native launch available for this round."}</Text>)}
+          {card.unavailableDestinations?.map(d => <Text key={d} style={body}>{destinationLabels[d]} · {d === "android" ? "Device launch unavailable. An APK download is separate." : d === "workshop" ? "No live preview available for this round." : "No native launch available for this round."}</Text>)}
           {card.canCapture || card.nativeFrames?.length ? <Button theme={theme} label={framesOpen ? "Close trial marks" : "Trial marks"} onPress={() => setFramesOpen(!framesOpen)} /> : null}
           {framesOpen && !card.nativeFrames?.length ? <Text style={body}>Choose Mark screen in the running trial. Saved frames appear here.</Text> : null}
           {framesOpen && card.nativeFrames?.map(f => {
@@ -934,7 +934,7 @@ function CandidateCard(props: { refresh(): Promise<void>; drafts: Drafts; setDra
             onClear={(item) => setMarks(current => { const next = { ...current }; delete next[item]; return next; })} /> : null}
           {card.tryIt ? <Text style={body}>{card.tryIt}</Text> : null}
           {check ? <Evidence key={check.url} name={checkTitle} caption={check.commandsChanged ? "Commands changed" : "Run log"}
-              detail="Assembly captured the commands, output and exit statuses. The submitted revision supplies the code and tests those commands exercise."
+              detail="Workshop captured the commands, output and exit statuses. The submitted revision supplies the code and tests those commands exercise."
               link={{ label: checkTitle, url: check.url, open: false, media: "text" }} theme={theme} platform={props.platform} /> : null}
           <Button theme={theme} label={details ? "Hide evidence" : "Evidence"} onPress={() => setDetails(!details)} />
           {details || card.tone === "warn" ? <>
@@ -1098,7 +1098,7 @@ export function LineScreen({ theme: paseoTheme, layout, navigation, params, open
   const confirmProject = useRpc(confirmProjectRpc);
   const [link, setLink] = useState("");
   const [destinations, setDestinations] = useState<Destination[] | undefined>();
-  const inside = destinations?.includes("assembly") ?? false;
+  const inside = destinations?.includes("workshop") ?? false;
   const [preview, setPreview] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const [testCommand, setTestCommand] = useState("");
