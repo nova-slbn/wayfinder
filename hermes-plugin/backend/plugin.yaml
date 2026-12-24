@@ -1,0 +1,3 @@
+name: wayfinder-v2
+version: "2.1.0"
+description: Authenticated Wayfinder Core proxy for Hermes Desktop and Webapp.

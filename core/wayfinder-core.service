@@ -1,0 +1,14 @@
+[Unit]
+Description=Wayfinder Core v2 (Sketch Check, Store, MCP, and Telemetry)
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=WAYFINDER_BIND_TAILSCALE=1
+Environment=WAYFINDER_CORE_PORT=47390
+ExecStart=/usr/bin/env node %h/entire/wayfinder/dist/core/cli.mjs serve --tailscale
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

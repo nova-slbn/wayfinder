@@ -5,9 +5,13 @@
   "license": "Apache-2.0",
   "scripts": {
     "typecheck": "tsc --noEmit && tsc -p workshop/tsconfig.json",
-    "test": "vitest run --exclude \"workshop/**\"",
+    "typecheck:hermes": "tsc -p hermes-plugin/tsconfig.json",
+    "test": "vitest run --exclude \"workshop/**\" --exclude \"core/tests/**\"",
+    "test:core": "vitest run core/tests",
     "trial": "node trial/build.mjs",
     "build": "node wayfinder/build.mjs",
+    "build:core": "node core/build.mjs",
+    "build:hermes": "node hermes-plugin/build.mjs",
     "test:workshop": "cd workshop && node --test tests/"
   },
   "devDependencies": {

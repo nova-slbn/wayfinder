@@ -34,9 +34,9 @@ export function guideTool(web: boolean, folders: readonly string[]) {
         return {
           text: [
             "Use only the project's authorized delivery route. The owner controls acceptance and rejection.",
-            "For assembly projects, submit committed work once with submit_candidate if offered. Otherwise use assembly submit from the same Paseo session with its own PASEO_AGENT_ID or verified --agent ID. Never substitute a provider name or another agent.",
+            "For wayfinder projects, submit committed work once with submit_candidate if offered. Otherwise use wayfinder submit from the same Paseo session with its own PASEO_AGENT_ID or verified --agent ID. Never substitute a provider name or another agent.",
             "Without a verified identity, prepare a handoff with the project, branch, full commit, checks and what to try. Leave submission to the originating session.",
-            "Use assembly list to locate the candidate and assembly show ID locally to check its revision, round and latest feedback. Keep the raw record private. Recheck all three before acting on a draft. A changed target needs fresh review.",
+            "Use wayfinder list to locate the candidate and wayfinder show ID locally to check its revision, round and latest feedback. Keep the raw record private. Recheck all three before acting on a draft. A changed target needs fresh review.",
             "A trial can be ready while its parent is pending. Check the pinned commit against the current base. A rebuild cannot land a parent.",
           ].join("\n"),
         };

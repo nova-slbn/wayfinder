@@ -6,17 +6,87 @@ import { runtimePrefix } from "../shared/runtime";
 import { resumeScript } from "../shared/logic/preview";
 import { networkInterfaces } from "node:os";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+
+function loadPlaywright() {
+  const req = createRequire(import.meta.url);
+  try {
+    return req("./playwright-core");
+  } catch {
+    return req("playwright-core");
+  }
+}
+
+function parseErrorLocation(err) {
+  const message = String(err?.message || err || "Unknown error").slice(0, 400);
+  const stack = String(err?.stack || "");
+  const m =
+    /:(\d+):(\d+)\b/.exec(stack) ||
+    /line\s+(\d+)(?:[^\d]+(\d+))?/i.exec(message);
+  if (m) {
+    return {
+      message,
+      line: Number(m[1]),
+      ...(m[2] ? { column: Number(m[2]) } : {}),
+    };
+  }
+  if (err?.loc && typeof err.loc.line === "number") {
+    return {
+      message,
+      line: err.loc.line,
+      ...(typeof err.loc.column === "number" ? { column: err.loc.column } : {}),
+    };
+  }
+  return { message };
+}
+
+async function measureViewport(frame, width, height) {
+  const metrics = await frame.evaluate(() => {
+    const docEl = document.documentElement;
+    const body = document.body;
+    const clientWidth = docEl ? docEl.clientWidth : window.innerWidth;
+    const scrollWidth = Math.max(
+      docEl ? docEl.scrollWidth : 0,
+      body ? body.scrollWidth : 0,
+    );
+    const overflowPx = Math.max(0, Math.round(scrollWidth - clientWidth));
+    const horizontalOverflow = overflowPx > 1;
+    const interactive = document.querySelectorAll(
+      'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"]',
+    );
+    let zeroSizeInteractiveCount = 0;
+    for (const el of interactive) {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) zeroSizeInteractiveCount++;
+    }
+    const bodyHeight = Math.round(body ? body.scrollHeight : 0);
+    return {
+      horizontalOverflow,
+      overflowPx,
+      zeroSizeInteractiveCount,
+      bodyHeight,
+    };
+  });
+  return { width, height, ...metrics };
+}
 
 async function check({
   html,
   clicks = [],
   expectText,
-  width = 390,
+  width,
   reducedMotion = true,
+  screenshot = false,
+  dualViewport,
 }) {
   const problems = new Set(),
     warnings = new Set();
+  const diagnostics = {
+    errors: [],
+    consoleErrors: [],
+    viewports: [],
+  };
   const issue = (x) => problems.add(x);
   const pending = [parse(html)];
   while (pending.length) {
@@ -70,8 +140,9 @@ async function check({
         for (const y of Object.values(x))
           if (y && typeof y === "object") nodes.push(y);
       }
-    } catch {
+    } catch (err) {
       issue(jsx ? "jsx-syntax" : "script-syntax-or-uncompiled-jsx");
+      diagnostics.errors.push(parseErrorLocation(err));
     }
   }
   const result = (rendered, actions = 0) => ({
@@ -80,6 +151,7 @@ async function check({
     actions,
     problems: [...problems],
     warnings: [...warnings],
+    diagnostics,
   });
   if (problems.size) return result(false);
   if (
@@ -88,27 +160,35 @@ async function check({
       .some((n) => !n.internal)
   )
     throw Error("isolation");
-  const { chromium } = createRequire(import.meta.url)("./playwright-core");
+  const { chromium } = loadPlaywright();
   const browser = await chromium.launch({
     executablePath: process.argv[2],
     timeout: 5000,
   });
   try {
+    const useDual = dualViewport ?? width === undefined;
+    const initialWidth = width ?? (useDual ? 1280 : 390);
     const page = await browser.newPage({
-      viewport: { width, height: 800 },
+      viewport: { width: initialWidth, height: 800 },
       reducedMotion: reducedMotion ? "reduce" : "no-preference",
       serviceWorkers: "block",
     });
     page.setDefaultTimeout(1600);
-    page.on("pageerror", (e) =>
+    page.on("pageerror", (e) => {
       issue(
         /ReactDOM? is not defined|React is not defined/.test(e.message)
           ? "missing-react"
           : /is not defined/.test(e.message)
             ? "missing-global"
             : "script-exception",
-      ),
-    );
+      );
+      diagnostics.errors.push(parseErrorLocation(e));
+    });
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && diagnostics.consoleErrors.length < 20) {
+        diagnostics.consoleErrors.push(msg.text().slice(0, 300));
+      }
+    });
     await page.route("**/*", (route) => {
       issue("network-request");
       return route.abort();
@@ -140,6 +220,7 @@ async function check({
       return result(false);
     }
     let actions = 0;
+    let activeSelector;
     try {
       await frame.waitForFunction(
         () =>
@@ -152,9 +233,11 @@ async function check({
           !!document.body?.innerText.trim(),
       );
       for (const selector of clicks) {
+        activeSelector = selector;
         await frame.locator("css=" + selector).click();
         actions++;
       }
+      activeSelector = undefined;
       if (expectText)
         await frame
           .getByText(expectText, { exact: true })
@@ -162,13 +245,36 @@ async function check({
           .waitFor({ state: "visible" });
       await page.waitForTimeout(140);
     } catch {
-      issue(
-        actions < clicks.length
-          ? "click-unavailable"
-          : expectText
-            ? "expected-text-missing"
-            : "empty-preview",
-      );
+      if (actions < clicks.length) {
+        issue("click-unavailable");
+        if (activeSelector) diagnostics.failedSelector = activeSelector;
+      } else {
+        issue(expectText ? "expected-text-missing" : "empty-preview");
+      }
+    }
+    try {
+      const desktopOrSingle = await measureViewport(frame, initialWidth, 800);
+      diagnostics.viewports.push(desktopOrSingle);
+      if (desktopOrSingle.horizontalOverflow) warnings.add("horizontal-overflow");
+      if (useDual && initialWidth !== 390) {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.waitForTimeout(80);
+        const mobile = await measureViewport(frame, 390, 800);
+        diagnostics.viewports.push(mobile);
+        if (mobile.horizontalOverflow) warnings.add("horizontal-overflow");
+        await page.setViewportSize({ width: initialWidth, height: 800 });
+        await page.waitForTimeout(40);
+      }
+    } catch {
+      // Viewport measurement is best-effort if the frame crashed mid-render.
+    }
+    if (screenshot && !problems.size) {
+      try {
+        const png = await page.screenshot({ type: "png" });
+        diagnostics.screenshotBase64 = png.toString("base64");
+      } catch {
+        // Ignore screenshot capture failure.
+      }
     }
     if (!expectText) warnings.add("no-outcome-assertion");
     return result(true, actions);

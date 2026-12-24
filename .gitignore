@@ -5,3 +5,4 @@ dist/
 
 node_modules
 !fixtures/gallery/data/**/*.log
+__pycache__/

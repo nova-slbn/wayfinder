@@ -14,12 +14,37 @@ const input = z.object({
   expectText: z.string().min(1).max(200).optional(),
   width: z.number().int().min(280).max(1920).optional(),
   reducedMotion: z.boolean().optional(),
+  screenshot: z.boolean().optional(),
+  dualViewport: z.boolean().optional(),
 });
+export interface CheckViewportReport {
+  width: number;
+  height: number;
+  horizontalOverflow: boolean;
+  overflowPx: number;
+  zeroSizeInteractiveCount: number;
+  bodyHeight: number;
+}
+export interface CheckDiagnostics {
+  errors: { message: string; line?: number; column?: number }[];
+  consoleErrors: string[];
+  failedSelector?: string;
+  viewports: CheckViewportReport[];
+  screenshotBase64?: string;
+}
+export interface CheckReport {
+  ok: boolean;
+  rendered: boolean;
+  actions?: number;
+  problems: string[];
+  warnings?: string[];
+  diagnostics?: CheckDiagnostics;
+}
 export async function runCheck(
   request: z.infer<typeof input>,
   root = packagePath("runtime"),
-) {
-  const unavailable = {
+): Promise<CheckReport> {
+  const unavailable: CheckReport = {
     ok: false,
     rendered: false,
     problems: ["isolated-browser-unavailable"],
@@ -38,7 +63,7 @@ export async function runCheck(
   if (!chrome || process.platform !== "linux") return unavailable;
   const home = await mkdtemp(join(tmpdir(), "wayfinder-check-"));
   try {
-    return await new Promise<typeof unavailable>((done) => {
+    return await new Promise<CheckReport>((done) => {
       const child = execFile(
         "unshare",
         [
@@ -53,7 +78,7 @@ export async function runCheck(
           env: { HOME: home, PATH: "/usr/bin:/bin", TMPDIR: home },
           timeout: 19000,
           killSignal: "SIGKILL",
-          maxBuffer: 16384,
+          maxBuffer: request.screenshot ? 2 * 1024 * 1024 : 65536,
         },
         (err, out) => {
           if (err) return done(unavailable);

@@ -171,10 +171,10 @@ export default function contribute(server: PluginServerContext, onSettings?: (se
     ),
   );
 
-  server.handle(uiExamplesRpc, ({ components }) => Promise.resolve({ok:false,text:"wayfinder-examples-retired"}));
-
+  // Retired upstream genui RPCs retained as inert stubs for legacy Paseo contract tests.
+  server.handle(uiExamplesRpc, () => Promise.resolve({ ok: false, text: "wayfinder-examples-retired" }));
   server.handle(galleryListRpc, async () => ({ names: [] }));
-  server.handle(galleryGetRpc, async ({ name }) => ({ source: "" }));
+  server.handle(galleryGetRpc, async () => ({ source: "" }));
   server.handle(galleryDataRpc, ({ path, raw }) => loadGalleryFile(path, { raw }));
   server.handle(galleryImageRpc, ({ path }) => loadGalleryImage(path));
   server.handle(galleryAudioRpc, ({ path }) => loadGalleryAudio(path));
@@ -209,7 +209,7 @@ export default function contribute(server: PluginServerContext, onSettings?: (se
     readProjectEnvironment(paseo, agentId, environmentId),
   );
 
-  server.handle(appendDemoRpc, async()=>({appended:false,name:""}));
+  server.handle(appendDemoRpc, async () => ({ appended: false, name: "" }));
   return () => {
     unsubscribeSettings();
   };
