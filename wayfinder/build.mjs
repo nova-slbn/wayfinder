@@ -143,7 +143,7 @@ try {
         capabilities.map=help; capabilities.mirror=mirrorUsage;
         if(!json && (!args.length||["help","--help","-h"].includes(args[0])))console.log(deskUsage+"\\n"+usage+"\\n"+help+"\\n"+mirrorUsage);
         launch("wayfinder");
-      }`,Target:`, resolveDir:project, loader:"ts" },
+      }`, resolveDir:project, loader:"ts" },
     bundle:true,format:"esm",platform:"node",target:"node22",loader:{".html":"text"},
     outfile:join(delivery,"runtime/cli/wayfinder.mjs")
   });
