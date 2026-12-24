@@ -14,7 +14,7 @@ import { Line, type Agents } from "../server/core/line.ts";
 import { Store } from "../server/core/store.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const KITS = process.env.WORKSHOP_TEST_KITS ?? join(homedir(), "Documents/workshop deck/tools");
+const KITS = process.env.WORKSHOP_TEST_KITS ?? join(homedir(), ".local/opt/apps/tools");
 const root = mkdtempSync(join(tmpdir(), "workshop-recipe-"));
 const listed = join(root, "listed");      // its recipe is in commands.json, as for the commands onboarded from iterate
 const carrier = join(root, "carrier");    // it carries its own recipe

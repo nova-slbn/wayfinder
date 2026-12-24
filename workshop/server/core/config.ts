@@ -84,7 +84,7 @@ export function defaults(home = homedir(), packagedRepo?: string): Config {
   const legacyClones = join(home, "entire");
   const legacy = existsSync(records) && existsSync(legacyClones) && readdirSync(records).some(name =>
     name.endsWith(".json") && existsSync(join(legacyClones, name.slice(0, -5), "workshop.json")));
-  const deck = join(home, "Documents/workshop deck");
+  const deck = join(home, ".local/opt/apps");
   const apiKeyFile = join(home, ".config/workshop/transcription.key");
 
   return {

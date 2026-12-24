@@ -15,7 +15,7 @@ import { Line, parseReview, type Agents } from "../server/core/line.ts";
 import { Store } from "../server/core/store.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const KITS = process.env.WORKSHOP_TEST_KITS ?? join(homedir(), "Documents/workshop deck/tools");
+const KITS = process.env.WORKSHOP_TEST_KITS ?? join(homedir(), ".local/opt/apps/tools");
 const root = mkdtempSync(join(tmpdir(), "workshop-test-"));
 const project = join(root, "hello");
 const worktree = join(root, "hello-feat");

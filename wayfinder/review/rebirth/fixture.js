@@ -80,7 +80,7 @@ window.W={
    {name:'agent instructions',rows:[['interactive replies','on'],['instructions for new sessions','default']]},
    {name:'repair sessions',rows:[['provider','codex'],['model','default'],['new sessions','ask first']],dirty:1},
    {name:'network and web lookups',rows:[['web lookups','follow conversation'],['downloads bind to','127.0.0.1']]},
-   {name:'files',rows:[['extra folders','~/Documents/workshop deck'],['','~/entire/sleight']],apply:'apply folder changes'}],dirty:['model','default','opus'],save:'save'},
+   {name:'files',rows:[['extra folders','~/.local/opt/apps'],['','~/entire/sleight']],apply:'apply folder changes'}],dirty:['model','default','opus'],save:'save'},
  browser:{title:'wayfinder',end:'end session',select:'sleight · last note · round 2',panes:['your feedback','trial 2','source'],tools:['check revision','fit','actual size'],mark:'private mark'}
 };
 // sleight map proof, redrawn from the fixture above

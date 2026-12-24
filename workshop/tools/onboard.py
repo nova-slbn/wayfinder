@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(os.environ.get('WORKSHOP_REPO', Path(__file__).resolve().parent.parent))
-DECK = Path(os.environ.get('WORKSHOP_DECK', Path.home() / 'Documents/workshop deck'))
+DECK = Path(os.environ.get('WORKSHOP_DECK', Path.home() / '.local/opt/apps'))
 SOURCE = Path(os.environ.get('COMMAND_DECK_SOURCE', Path.home() / 'Documents/command deck'))
 TEMPLATE = {'id': None, 'base': 'main', 'checks': [], 'review': {}, 'build': {'deck': None}}
 

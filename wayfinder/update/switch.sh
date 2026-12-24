@@ -17,7 +17,7 @@ prior=$(cat "$out/previous-id")
 [[ "$prior" == wayfinder || "$prior" == wayfinder-combined ]]
 settings="$HOME/.paseo/plugin-settings/$prior"
 data="$HOME/.local/share/workshop"
-deck="$HOME/Documents/workshop deck"
+deck="$HOME/.local/opt/apps"
 bins="$HOME/.local/bin"
 id=$prior
 server="$(npm root -g)/@getpaseo/cli/node_modules/@getpaseo/server"
