@@ -228,12 +228,12 @@ test("a command belongs to one project: another project's recipe cannot take it 
 });
 
 test("a full build for a command that carries its recipe is filed from incoming/, and its launcher is the entry's", async () => {
-  const source = join(config.deck, "releases/carrier", deck.current("carrier")!, "app.AppImage");
+  const source = join(config.deck, "releases/carrier", deck.current("carrier")!, "app");
   const head = sh(carrier, "git rev-parse --short=7 HEAD");
-  cpSync(source, join(config.deck, `incoming/carrier-9.9.9-${head}-x86_64.AppImage`));
+  cpSync(source, join(config.deck, `incoming/carrier-9.9.9-${head}`), { recursive: true });
   const filed = tools();
   assert.equal(filed.code, 0, filed.out);
-  assert.equal(existsSync(join(config.deck, "incoming", `carrier-9.9.9-${head}-x86_64.AppImage`)), false, filed.out);
+  assert.equal(existsSync(join(config.deck, "incoming", `carrier-9.9.9-${head}`)), false, filed.out);
   assert.match(deck.current("carrier")!, /^9\.9\.9/);
   assert.equal(recipeOf("carrier", deck.current("carrier")!), null, "a full build has no recipe of its own");
   assert.equal(tools("check").code, 0, tools("check").out);

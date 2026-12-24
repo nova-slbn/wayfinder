@@ -1,7 +1,7 @@
 {
   "re-wind": {
     "name": "re:wind",
-    "project": "~/entire/re-wind",
+    "project": "~/projects/re-wind",
     "run": "extract",
     "source": [
       "tools/re-wind"
@@ -34,7 +34,7 @@
     }
   },
   "form": {
-    "project": "~/entire/form",
+    "project": "~/projects/form",
     "run": "extract",
     "source": [
       "form_app",
@@ -67,7 +67,7 @@
     }
   },
   "sketch": {
-    "project": "~/entire/sketch",
+    "project": "~/projects/sketch",
     "run": "unpack",
     "source": [
       "."
@@ -88,7 +88,7 @@
   },
   "re-prise": {
     "name": "re:prise",
-    "project": "~/entire/re-prise",
+    "project": "~/projects/re-prise",
     "run": "unpack",
     "source": [
       "desktop",
@@ -153,7 +153,7 @@
         ]
       ]
     },
-    "project": "~/entire/bespoke",
+    "project": "~/projects/bespoke",
     "branch": "main"
   },
   "vinylseek": {
@@ -191,7 +191,7 @@
         "--smoke-test"
       ]
     },
-    "project": "~/entire/vinylseek",
+    "project": "~/projects/vinylseek",
     "branch": "main"
   }
 }

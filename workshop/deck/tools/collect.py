@@ -261,12 +261,33 @@ def named(path, commands, suffix):
 
 # --- releases ---------------------------------------------------------------------------------
 
+def version_entry(folder):
+    """The runnable entry of a filed version: plain app/AppRun, or legacy app.AppImage."""
+    apprun = folder / 'app' / 'AppRun'
+    if apprun.is_file():
+        return apprun
+    image = folder / 'app.AppImage'
+    return image if image.is_file() else None
+
+
+def dir_sha256(appdir):
+    """Fast deterministic digest for a plain versioned app directory."""
+    h = hashlib.sha256()
+    for rel in ('AppRun', 'REVISION'):
+        p = appdir / rel
+        if p.is_file():
+            h.update(rel.encode() + b'\0' + p.read_bytes() + b'\0')
+    for child in sorted(appdir.iterdir(), key=lambda p: p.name):
+        h.update(child.name.encode() + b'\n')
+    return h.hexdigest()
+
+
 def versions(command):
     folder = RELEASES / command
     if not folder.is_dir():
         return []
-    found = [d for d in folder.iterdir() if d.is_dir() and not d.is_symlink() and (d / 'app.AppImage').is_file()]
-    return sorted(found, key=lambda d: (d / 'app.AppImage').stat().st_mtime)
+    found = [d for d in folder.iterdir() if d.is_dir() and not d.is_symlink() and version_entry(d)]
+    return sorted(found, key=lambda d: version_entry(d).stat().st_mtime)
 
 
 def current(command):
@@ -301,7 +322,7 @@ def wanted_runtime(entry):
 
 def select(command, version):
     folder = RELEASES / command
-    if not (folder / version / 'app.AppImage').is_file():
+    if not version_entry(folder / version):
         raise ValueError(f'{command} {version} is not filed')
     link_path = folder / 'current'
     if link_path.exists() and not link_path.is_symlink():
@@ -311,7 +332,7 @@ def select(command, version):
     link.symlink_to(version)
     os.replace(link, link_path)
     # The plugin's retention may have taken this version away between the check above and the switch.
-    if not (folder / version / 'app.AppImage').is_file():
+    if not version_entry(folder / version):
         if before:
             link.symlink_to(before)
             os.replace(link, link_path)
@@ -323,36 +344,57 @@ def select(command, version):
 def file_build(command, version, image, origin, log, revision=None, runtime=None, recipe=None):
     """Returns True when a new version was filed, None when it was already there, False when refused.
 
+    Accepts a plain app directory (containing AppRun) or a Type 2 AppImage (extracted once into app/).
     recipe: the project's own recipe this version was built with, filed beside REVISION and RUNTIME."""
+    dest_dir = RELEASES / command / version
+    if image.is_dir():
+        if not (image / 'AppRun').is_file():
+            log(f'{command} {version}: directory has no AppRun, left in place ({image})')
+            return False
+        digest = dir_sha256(image)
+        if (dest_dir / 'app' / 'AppRun').is_file():
+            if dir_sha256(dest_dir / 'app') != digest:
+                log(f'{command} {version}: a different build is already filed under this version; '
+                    f'give the new one its own version ({image})')
+                return False
+            return None
+        dest_dir.parent.mkdir(parents=True, exist_ok=True)
+        stage = dest_dir.parent / f'.filing-{version}-{os.getpid()}'
+        if stage.exists():
+            shutil.rmtree(stage)
+        stage.mkdir(parents=True)
+        try:
+            try:
+                os.rename(image, stage / 'app')
+            except OSError:
+                shutil.copytree(image, stage / 'app', symlinks=True)
+            (stage / 'app' / 'AppRun').chmod(0o755)
+            (stage / 'SHA256SUMS').write_text(f'{digest}  app/AppRun\n')
+            if revision:
+                (stage / 'REVISION').write_text(revision + '\n')
+            if runtime:
+                (stage / 'RUNTIME').write_text(runtime + '\n')
+            if recipe is not None:
+                (stage / RECIPE).write_text(json.dumps(recipe, indent=2, ensure_ascii=False) + '\n')
+            os.rename(stage, dest_dir)
+        except Exception:
+            shutil.rmtree(stage, ignore_errors=True)
+            raise
+        with (RELEASES / 'LOG').open('a') as record:
+            record.write(f'{datetime.now().astimezone().isoformat(timespec="seconds")} {command} {version} '
+                         f'{digest} {revision or "-"} {origin}\n')
+        log(f'{command} {version}: filed')
+        return True
     if not settled(image):
         log(f'{command} {version}: still being written, left for the next run ({image})')
         return False
     if not is_appimage(image):
         log(f'{command} {version}: not a Type 2 AppImage, left in place ({image})')
         return False
-    digest = sha256(image)
-    dest = RELEASES / command / version / 'app.AppImage'
-    if dest.is_file():
-        if sha256(dest) != digest:
-            log(f'{command} {version}: a different build is already filed under this version; '
-                f'give the new one its own version ({image})')
-            return False
-        return None
-    stamp = image.stat().st_mtime
-    subprocess.run([sys.executable, '-B', str(CODE / 'install-release.py'), command, version, str(image),
-                    '--sha256', digest, '--root', str(ROOT)], check=True, stdout=subprocess.DEVNULL)
-    os.utime(dest, (stamp, stamp))
-    if revision:
-        (dest.parent / 'REVISION').write_text(revision + '\n')
-    if runtime:
-        (dest.parent / 'RUNTIME').write_text(runtime + '\n')
-    if recipe is not None:
-        (dest.parent / RECIPE).write_text(json.dumps(recipe, indent=2, ensure_ascii=False) + '\n')
-    with (RELEASES / 'LOG').open('a') as record:
-        record.write(f'{datetime.now().astimezone().isoformat(timespec="seconds")} {command} {version} '
-                     f'{digest} {revision or "-"} {origin}\n')
-    log(f'{command} {version}: filed')
-    return True
+    with tempfile.TemporaryDirectory(prefix='.extract-', dir=ROOT) as temp:
+        work = Path(temp)
+        subprocess.run([str(image.resolve()), '--appimage-extract'], cwd=work, check=True, stdout=subprocess.DEVNULL, timeout=900)
+        return file_build(command, version, work / 'squashfs-root', origin, log, revision, runtime, recipe)
 
 
 def switched(command, entry):
@@ -435,8 +477,10 @@ def build(command, entry, revision, work):
         (tree / path).mkdir(parents=True, exist_ok=True)
         subprocess.run(['tar', '-x', '-C', str(tree / path)], input=inner.stdout, check=True)
     if spec.get('base'):
-        base, old = RELEASES / command / 'current' / 'app.AppImage', filed_revision(command)
-        if not base.is_file():
+        base_dir = RELEASES / command / 'current' / 'app'
+        base_img = RELEASES / command / 'current' / 'app.AppImage'
+        old = filed_revision(command)
+        if not base_dir.is_dir() and not base_img.is_file():
             raise ValueError('there is no filed build to take the bundled runtime from; file a full build first')
         if not old:
             raise ValueError('the commit of the current build is unknown, so its runtime cannot be compared; '
@@ -445,8 +489,11 @@ def build(command, entry, revision, work):
         if changed:
             raise ValueError(f'{changed} changed since the current build, so the bundled runtime is out of '
                              f'date; make a full build in the project and move it into incoming/')
-        subprocess.run([str(base), '--appimage-extract'], cwd=work, check=True, stdout=subprocess.DEVNULL, timeout=900)
-        (work / 'squashfs-root').rename(appdir)
+        if base_dir.is_dir():
+            subprocess.run(['cp', '-a', '--reflink=auto', str(base_dir), str(appdir)], check=True, timeout=900)
+        else:
+            subprocess.run([str(base_img), '--appimage-extract'], cwd=work, check=True, stdout=subprocess.DEVNULL, timeout=900)
+            (work / 'squashfs-root').rename(appdir)
         for path in spec.get('drop', []):
             if (appdir / path).exists() or (appdir / path).is_symlink():
                 clear(appdir / path)
@@ -505,7 +552,7 @@ def build(command, entry, revision, work):
             raise ValueError(f'its own check failed ({" ".join(spec["test"])}): {done.stdout.strip()[-400:]}')
         for cache in list(appdir.rglob('__pycache__')) + list(appdir.rglob('.pytest_cache')):
             shutil.rmtree(cache, ignore_errors=True)
-    return version, pack(appdir, work / f'{command}-{version}.AppImage', spec.get('compression', 'gzip'))
+    return version, appdir
 
 
 def wrap(command, entry, version, tarball, work):
@@ -552,10 +599,11 @@ def launcher_text(command, entry, version="current"):
         quoted = re.sub(r'([\\"$`])', r'\\\1', value)
         head += f'export {name}="${{{name}:-{quoted}}}"\n'
     if entry.get('run') == 'unpack':
-        # Large or long-running apps are unpacked once per version instead of on every start; the
-        # previous one is kept because it may still be running.
         require_image = '[ -f "$image" ] || exit 1\n' if version != 'current' else ''
-        return head + f"""image=$(readlink -f -- "$base/releases/{command}/{version}/app.AppImage")
+        return head + f"""if [ -x "$base/releases/{command}/{version}/app/AppRun" ]; then
+    exec "$base/releases/{command}/{version}/app/AppRun"{flags} "$@"
+fi
+image=$(readlink -f -- "$base/releases/{command}/{version}/app.AppImage")
 {require_image}version=$(basename -- "$(dirname -- "$image")")
 cache=${{XDG_CACHE_HOME:-$HOME/.cache}}/workshop-deck/{command}
 if [ ! -x "$cache/$version/AppRun" ]; then
@@ -570,7 +618,12 @@ if [ ! -x "$cache/$version/AppRun" ]; then
 fi
 exec "$cache/$version/AppRun"{flags} "$@"
 """
-    return head + f'exec "$base/releases/{command}/{version}/app.AppImage" --appimage-extract-and-run{flags} "$@"\n'
+    return head + (
+        f'if [ -x "$base/releases/{command}/{version}/app/AppRun" ]; then\n'
+        f'    exec "$base/releases/{command}/{version}/app/AppRun"{flags} "$@"\n'
+        f'fi\n'
+        f'exec "$base/releases/{command}/{version}/app.AppImage" --appimage-extract-and-run{flags} "$@"\n'
+    )
 
 
 def launcher(command, entry):
@@ -793,12 +846,21 @@ def collect():
     def run():
         commands = listed()  # under the lock: the commands and projects, not a running version's recipe
         found = []  # (mtime, command, version, path, from inbox)
-        for path in sorted(INCOMING.glob('*.AppImage')):
-            name = named(path, commands, r'\.AppImage')
-            if name:
-                found.append((path.stat().st_mtime, *name, path, True))
-            else:
-                log(f'incoming/{path.name}: name is not <command>-<version>.AppImage for a listed command')
+        for path in sorted(INCOMING.iterdir()):
+            if path.name.startswith('.'):
+                continue
+            if path.is_dir() and (path / 'AppRun').is_file():
+                name = named(path, commands, '')
+                if name:
+                    found.append((path.stat().st_mtime, *name, path, True))
+                else:
+                    log(f'incoming/{path.name}: name is not <command>-<version> for a listed command')
+            elif path.suffix == '.AppImage':
+                name = named(path, commands, r'\.AppImage')
+                if name:
+                    found.append((path.stat().st_mtime, *name, path, True))
+                else:
+                    log(f'incoming/{path.name}: name is not <command>-<version>.AppImage for a listed command')
         for command, entry in commands.items():
             dist = Path(entry['project']) / 'dist'
             for path in sorted(dist.glob('*.AppImage')) if dist.is_dir() else []:
@@ -815,7 +877,10 @@ def collect():
                     log(f'{command} {version}: its commit is unknown; end the version with the commit '
                         f'(for example {version}-abc1234) so later updates can build on it')
             if inbox and result is not False:
-                path.unlink()
+                if path.is_dir():
+                    shutil.rmtree(path, ignore_errors=True)
+                else:
+                    path.unlink(missing_ok=True)
         for command, entry in commands.items():
             if 'wrap' not in entry:
                 continue
@@ -917,8 +982,8 @@ def status():
     rows = []
     for command, entry in registry().items():
         now = current(command)
-        image = RELEASES / command / (now or '') / 'app.AppImage'
-        built = image.stat().st_mtime if now and image.is_file() else None
+        entry_file = version_entry(RELEASES / command / now) if now else None
+        built = entry_file.stat().st_mtime if entry_file else None
         note, filed, failure = '', filed_revision(command), RELEASES / command / '.failed'
         branch = git(entry['project'], 'rev-parse', '--verify', '--quiet',
                      f'origin/{entry.get("branch", "main")}^{{commit}}', check=False)
@@ -982,10 +1047,11 @@ def check():
             problems.append(f'{command}: its build bundles no runtime (add "runtime" to its recipe)')
         elif recipe.get('runtime') and not (TOOLS / 'runtimes' / recipe['runtime'] / 'RUNTIME.json').is_file():
             problems.append(f'{command}: runtime {recipe["runtime"]} is missing (collect.py runtime {recipe["runtime"]})')
-        image = RELEASES / command / 'current' / 'app.AppImage'
-        if not (RELEASES / command / 'current').is_symlink() or not image.is_file():
-            problems.append(f'{command}: no current release (releases/{command}/current/app.AppImage)')
-        elif not is_appimage(image):
+        current_dir = RELEASES / command / 'current'
+        entry_file = version_entry(current_dir) if current_dir.is_symlink() else None
+        if not current_dir.is_symlink() or not entry_file:
+            problems.append(f'{command}: no current release (releases/{command}/current/app/AppRun)')
+        elif entry_file.name == 'app.AppImage' and not is_appimage(entry_file):
             problems.append(f'{command}: current release is not a Type 2 AppImage')
         elif not filed_revision(command):
             problems.append(f'{command}: the current release has no REVISION, so updates cannot compare it with main')
@@ -1072,7 +1138,7 @@ def main(argv):
         if not COMMAND_NAME.fullmatch(command) or version == 'current' or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', version):
             raise ValueError('invalid command or filed version')
         folder = RELEASES / command / version
-        if folder.is_symlink() or not (folder / 'app.AppImage').is_file() or (folder / 'REVISION').read_text().strip() != revision:
+        if folder.is_symlink() or not version_entry(folder) or (folder / 'REVISION').read_text().strip() != revision:
             raise ValueError('filed version does not match the requested revision')
         entry = entry_for(command, version)
         if not entry:

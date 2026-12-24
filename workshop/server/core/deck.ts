@@ -162,7 +162,7 @@ export class Deck {
     const folder = join(this.config.deck, "releases", command);
     if (!existsSync(folder)) return [];
     return readdirSync(folder, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && !entry.name.startsWith(".") && existsSync(join(folder, entry.name, "app.AppImage")))
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith(".") && (existsSync(join(folder, entry.name, "app", "AppRun")) || existsSync(join(folder, entry.name, "app.AppImage"))))
       .map((entry) => entry.name)
       // Newest filing first. Names only say the day, so two builds of one day are told apart by when they were filed.
       .map((name) => ({ name, at: statSync(join(folder, name)).mtimeMs }))
@@ -215,8 +215,10 @@ export class Deck {
     return true;
   }
 
-  /** Whether a process on this machine was started from this filed version: its image, or its unpacked copy. */
+  /** Whether a process on this machine was started from this filed version: its plain app dir, its image, or its unpacked copy. */
   runs(command: string, version: string): boolean {
+    const appDir = join(this.config.deck, "releases", command, version, "app") + "/";
+    const realAppDir = existsSync(appDir) ? realpathSync(appDir) + "/" : appDir;
     const image = join(this.config.deck, "releases", command, version, "app.AppImage");
     const images = new Set([image, existsSync(image) ? realpathSync(image) : image]);
     // The unpacked copy is under <cache>/workshop-deck/<command>/<version>/, and the cache is the launch
@@ -227,8 +229,9 @@ export class Deck {
     for (const pid of pids) {
       try {
         const args = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
-        if (args.some((arg) => images.has(arg) || arg.includes(unpacked))) return true;
-        if (readlinkSync(`/proc/${pid}/exe`).includes(unpacked)) return true;
+        if (args.some((arg) => arg.startsWith(appDir) || arg.startsWith(realAppDir) || images.has(arg) || arg.includes(unpacked))) return true;
+        const exe = readlinkSync(`/proc/${pid}/exe`);
+        if (exe.startsWith(appDir) || exe.startsWith(realAppDir) || exe.includes(unpacked)) return true;
       } catch { /* the process ended, or is not ours to read */ }
     }
     return false;
