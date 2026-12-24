@@ -1,3 +1,8 @@
 name: wayfinder-v2
-version: "2.1.0"
-description: Authenticated Wayfinder Core proxy for Hermes Desktop and Webapp.
+version: "2.2.0"
+manifest_version: 2
+api_version: 1
+description: Authenticated Wayfinder Core proxy for Hermes Desktop plus mobile PNG previews and /wayfinder slash command for Hermes Android.
+provides_hooks:
+  - transform_llm_output
+provides_tools: []

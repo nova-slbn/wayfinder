@@ -39,6 +39,9 @@ def _load_core_token() -> str:
         return ""
 
 
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _forward(method: str, core_path: str, body: bytes = b"", timeout: float = 15.0):
     token = _load_core_token()
     if not token:
@@ -53,12 +56,16 @@ def _forward(method: str, core_path: str, body: bytes = b"", timeout: float = 15
 
     req = urllib.request.Request(url, data=body if method != "GET" else None, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _DIRECT_OPENER.open(req, timeout=timeout) as resp:
             ctype = resp.headers.get("Content-Type", "application/json")
             return resp.status, {"content-type": ctype}, resp.read()
     except urllib.error.HTTPError as err:
         ctype = err.headers.get("Content-Type", "application/json") if err.headers else "application/json"
-        return err.code, {"content-type": ctype}, err.read()
+        try:
+            raw = err.read()
+        finally:
+            err.close()
+        return err.code, {"content-type": ctype}, raw
     except Exception:
         return 502, {"content-type": "application/json"}, json.dumps(
             {"ok": False, "code": "wayfinder-core-unreachable"}
